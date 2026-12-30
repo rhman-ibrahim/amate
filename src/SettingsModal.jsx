@@ -16,10 +16,9 @@ const SettingsModal = ({
   includeAccidentals,
   onToggleAccidentals,
   namingSystem,
-  onSelectNamingSystem,
-  showKeyLabels,
-  onToggleKeyLabels
+  onSelectNamingSystem
 }) => {
+
   if (!isOpen) return null;
 
   return (
@@ -180,18 +179,7 @@ const SettingsModal = ({
                 className="w-4 h-4 accent-indigo-600 rounded"
               />
             </label>
-
-            <label className="flex items-center justify-between bg-slate-50 px-4 py-3 rounded-2xl border border-slate-200/80 cursor-pointer">
-              <span className="text-xs font-bold text-slate-700">
-                Show Note Labels on Piano Keys
-              </span>
-              <input
-                type="checkbox"
-                checked={showKeyLabels}
-                onChange={(e) => onToggleKeyLabels(e.target.checked)}
-                className="w-4 h-4 accent-indigo-600 rounded"
-              />
-            </label>
+            
           </div>
         </div>
 

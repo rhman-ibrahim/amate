@@ -19,7 +19,6 @@ const NavBar = (
         onResetSprint,
         audioEnabled,
         onToggleAudio,
-        midiStatus,
         onOpenSettings
     }
 ) => {
@@ -113,28 +112,12 @@ const NavBar = (
               )}
             </div>
           )}
-          {/* MIDI Status Pill */}
-          <div
-            className={`hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border ${
-              midiStatus.connected
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : 'bg-slate-100 text-slate-500 border-slate-200'
-            }`}
-            title="Connect a USB/Bluetooth MIDI keyboard"
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                midiStatus.connected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
-              }`}
-            />
-            <span>{midiStatus.label}</span>
-          </div>
           {/* Audio Toggle */}
           <button
             type="button"
             onClick={onToggleAudio}
             className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-            title={audioEnabled ? 'Mute Piano Audio' : 'Unmute Piano Audio'}
+            title={audioEnabled ? 'Mute Reference Audio' : 'Unmute Reference Audio'}
           >
             {audioEnabled ? (
               <Volume2 className="w-4 h-4 text-indigo-600" />

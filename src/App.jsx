@@ -18,8 +18,6 @@ export default function App() {
     const [maxNoteId, setMaxNoteId] = useState('G4');
     const [includeAccidentals, setIncludeAccidentals] = useState(false);
     const [namingSystem, setNamingSystem] = useState('en');
-    const [inputMode, setInputMode] = useState('piano');
-    const [showKeyLabels, setShowKeyLabels] = useState(true);
     const [audioEnabled, setAudioEnabled] = useState(true);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -34,7 +32,6 @@ export default function App() {
     );
     
     const [shakeTrigger, setShakeTrigger] = useState(0);
-    const [highlightedKey, setHighlightedKey] = useState(null);
 
     // Sprint Timer State
     const [sprintStatus, setSprintStatus] = useState('IDLE');
@@ -57,12 +54,6 @@ export default function App() {
   });
   const [npm, setNpm] = useState(0);
 
-  // MIDI Status
-  const [midiStatus, setMidiStatus] = useState({
-    connected: false,
-    label: 'MIDI: Ready'
-  });
-
   const audioCtxRef = useRef(null);
 
   // Active Note Pool
@@ -72,7 +63,7 @@ export default function App() {
   );
 
   // Web Audio Synthesizer
-  const playPianoMidi = useCallback(
+  const playReferencePitch = useCallback(
     (midi, isError = false) => {
       if (!audioEnabled) return;
       try {
@@ -260,11 +251,7 @@ export default function App() {
       const { isCorrect, playedMidi } = evaluateAnswer(input, currentNote);
 
       if (isCorrect) {
-        playPianoMidi(currentNote.midi, false);
-        if (input.midi !== undefined) {
-          setHighlightedKey({ midi: input.midi, status: 'correct' });
-          setTimeout(() => setHighlightedKey(null), 240);
-        }
+        playReferencePitch(currentNote.midi, false);
 
         const updatedHistory = { ...stats.noteHistory };
         const rec = updatedHistory[currentNote.id] || { attempts: 0, correct: 0 };
@@ -296,7 +283,7 @@ export default function App() {
         setFeedback({ type: 'correct', message: `✓ Correct! ${noteLabel}` });
         selectNextNote(activePool, mode, clef, updatedHistory, currentNote);
       } else {
-        playPianoMidi(playedMidi, true);
+        playReferencePitch(playedMidi, true);
         if (input.midi !== undefined) {
           setHighlightedKey({ midi: input.midi, status: 'error' });
           setTimeout(() => setHighlightedKey(null), 260);
@@ -328,7 +315,7 @@ export default function App() {
       currentNote,
       mode,
       sprintStatus,
-      playPianoMidi,
+      playReferencePitch,
       stats.noteHistory,
       mistakeOnCurrent,
       namingSystem,
@@ -351,46 +338,12 @@ export default function App() {
         });
       } else if (e.code === 'Space') {
         e.preventDefault();
-        if (currentNote) playPianoMidi(currentNote.midi, false);
+        if (currentNote) playReferencePitch(currentNote.midi, false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isSettingsOpen, handleAnswer, currentNote, playPianoMidi]);
-
-  // Web MIDI Support
-  useEffect(() => {
-    if (!navigator.requestMIDIAccess) {
-      setMidiStatus({ connected: false, label: 'MIDI: Unsupported' });
-      return;
-    }
-    navigator
-      .requestMIDIAccess()
-      .then((access) => {
-        const syncDevices = () => {
-          const inputs = Array.from(access.inputs.values());
-          if (inputs.length > 0) {
-            setMidiStatus({
-              connected: true,
-              label: `MIDI: ${inputs[0].name.slice(0, 16)}`
-            });
-            inputs.forEach((input) => {
-              input.onmidimessage = (ev) => {
-                const [cmd, midiNote, vel] = ev.data;
-                if ((cmd & 0xf0) === 0x90 && vel > 0) {
-                  handleAnswer({ midi: midiNote, source: 'midi' });
-                }
-              };
-            });
-          } else {
-            setMidiStatus({ connected: false, label: 'MIDI: No Device' });
-          }
-        };
-        syncDevices();
-        access.onstatechange = syncDevices;
-      })
-      .catch(() => setMidiStatus({ connected: false, label: 'MIDI: Blocked' }));
-  }, [handleAnswer]);
+  }, [isSettingsOpen, handleAnswer, currentNote, playReferencePitch]);
 
   // Settings Handlers
   const handleSelectClef = (newClef) => {
@@ -431,7 +384,6 @@ export default function App() {
         onResetSprint={handleResetSprint}
         audioEnabled={audioEnabled}
         onToggleAudio={() => setAudioEnabled((a) => !a)}
-        midiStatus={midiStatus}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
@@ -446,20 +398,15 @@ export default function App() {
           sprintSummary={sprintSummary}
           onStartSprint={handleStartSprint}
           onResetSprint={handleResetSprint}
-          onPlayReference={() => currentNote && playPianoMidi(currentNote.midi, false)}
+          onPlayReference={() => currentNote && playReferencePitch(currentNote.midi, false)}
           namingSystem={namingSystem}
           minNoteId={minNoteId}
           maxNoteId={maxNoteId}
         />
         <InputControls
-          inputMode={inputMode}
-          onSetInputMode={setInputMode}
           namingSystem={namingSystem}
-          showKeyLabels={showKeyLabels}
           includeAccidentals={includeAccidentals}
-          highlightedKey={highlightedKey}
           disabled={isInputDisabled}
-          midiStatus={midiStatus}
           onAnswer={handleAnswer}
         />
         <StatsDashboard
@@ -495,8 +442,6 @@ export default function App() {
         onToggleAccidentals={setIncludeAccidentals}
         namingSystem={namingSystem}
         onSelectNamingSystem={setNamingSystem}
-        showKeyLabels={showKeyLabels}
-        onToggleKeyLabels={setShowKeyLabels}
       />
     </div>
   );
