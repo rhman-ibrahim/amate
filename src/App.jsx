@@ -43,10 +43,10 @@ export default function App() {
     const [clef, setClef] = useState('treble');
     const [mode, setMode] = useState('untimed');
     const [difficulty, setDifficulty] = useState('beginner');
-    const [minNoteId, setMinNoteId] = useState('C4');
-    const [maxNoteId, setMaxNoteId] = useState('G4');
+    const [minNoteId, setMinNoteId] = useState('G3');
+    const [maxNoteId, setMaxNoteId] = useState('A5');
     const [includeAccidentals, setIncludeAccidentals] = useState(false);
-    const [namingSystem, setNamingSystem] = useState('en');
+    const [namingSystem, setNamingSystem] = useState('solfege');
     const [audioEnabled, setAudioEnabled] = useState(true);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
