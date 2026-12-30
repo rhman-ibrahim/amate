@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Square, Minus, Plus, Volume2, VolumeX } from 'lucide-react';
+import { Play, Square, Minus, Plus, Volume2, VolumeX, Timer, X } from 'lucide-react';
 
 const TIME_SIGNATURES = [
   { label: '2/4', beats: 2 },
@@ -8,7 +8,7 @@ const TIME_SIGNATURES = [
   { label: '6/8', beats: 6 }
 ];
 
-const Metronome = ({ audioEnabled = true }) => {
+const MetronomeModal = ({ isOpen, onClose, audioEnabled = true }) => {
   const [bpm, setBpm] = useState(80);
   const [beatsPerBar, setBeatsPerBar] = useState(4);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -27,21 +27,10 @@ const Metronome = ({ audioEnabled = true }) => {
   const accentRef = useRef(accentFirst);
   const soundRef = useRef(soundEnabled && audioEnabled);
 
-  useEffect(() => {
-    bpmRef.current = bpm;
-  }, [bpm]);
-
-  useEffect(() => {
-    beatsRef.current = beatsPerBar;
-  }, [beatsPerBar]);
-
-  useEffect(() => {
-    accentRef.current = accentFirst;
-  }, [accentFirst]);
-
-  useEffect(() => {
-    soundRef.current = soundEnabled && audioEnabled;
-  }, [soundEnabled, audioEnabled]);
+  useEffect(() => { bpmRef.current = bpm; }, [bpm]);
+  useEffect(() => { beatsRef.current = beatsPerBar; }, [beatsPerBar]);
+  useEffect(() => { accentRef.current = accentFirst; }, [accentFirst]);
+  useEffect(() => { soundRef.current = soundEnabled && audioEnabled; }, [soundEnabled, audioEnabled]);
 
   const scheduleClick = useCallback((beatIndex, time) => {
     if (soundRef.current) {
@@ -66,9 +55,7 @@ const Metronome = ({ audioEnabled = true }) => {
     }
 
     const delayMs = Math.max(0, (time - (audioCtxRef.current?.currentTime ?? 0)) * 1000);
-    const id = setTimeout(() => {
-      setCurrentBeat(beatIndex);
-    }, delayMs);
+    const id = setTimeout(() => setCurrentBeat(beatIndex), delayMs);
     visualTimersRef.current.push(id);
   }, []);
 
@@ -86,27 +73,22 @@ const Metronome = ({ audioEnabled = true }) => {
       audioCtxRef.current = new AudioCtx();
     }
     const ctx = audioCtxRef.current;
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume();
-    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
 
     beatRef.current = 0;
     nextNoteTimeRef.current = (ctx ? ctx.currentTime : 0) + 0.05;
-
-    const lookaheadMs = 25;
-    const scheduleAheadSec = 0.12;
 
     timerIdRef.current = setInterval(() => {
       const currentTime = ctx ? ctx.currentTime : 0;
       const secondsPerBeat = 60 / bpmRef.current;
 
-      while (nextNoteTimeRef.current < currentTime + scheduleAheadSec) {
+      while (nextNoteTimeRef.current < currentTime + 0.12) {
         const beat = beatRef.current % beatsRef.current;
         scheduleClick(beat, nextNoteTimeRef.current);
         nextNoteTimeRef.current += secondsPerBeat;
         beatRef.current += 1;
       }
-    }, lookaheadMs);
+    }, 25);
 
     return () => {
       clearInterval(timerIdRef.current);
@@ -115,22 +97,155 @@ const Metronome = ({ audioEnabled = true }) => {
     };
   }, [isPlaying, scheduleClick]);
 
-  const adjustBpm = (delta) => {
-    setBpm((prev) => Math.min(240, Math.max(30, prev + delta)));
-  };
+  if (!isOpen) return null;
+
+  const adjustBpm = (delta) => setBpm((prev) => Math.min(240, Math.max(30, prev + delta)));
 
   return (
-    <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs transition-colors">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Start / Stop + BPM Readout */}
-        <div className="flex items-center gap-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="metronome-modal-title"
+        className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md overflow-hidden"
+      >
+        {/* Header */}
+        <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Timer className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <h2 id="metronome-modal-title" className="font-extrabold text-slate-900 dark:text-slate-100 text-base">
+              Metronome
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 dark:hover:text-slate-200 dark:hover:bg-slate-700 transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-6 space-y-5">
+          {/* BPM Controls */}
+          <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => adjustBpm(-1)}
+              className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+              aria-label="Decrease BPM"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <div className="text-center">
+              <div className="font-mono font-extrabold text-3xl text-slate-900 dark:text-slate-100 leading-none">
+                {bpm}
+              </div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">
+                BPM
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => adjustBpm(1)}
+              className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+              aria-label="Increase BPM"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
+
+          <input
+            type="range"
+            min="30"
+            max="240"
+            value={bpm}
+            onChange={(e) => setBpm(Number(e.target.value))}
+            aria-label="Tempo slider"
+            className="w-full accent-indigo-600 cursor-pointer"
+          />
+
+          {/* Beat Dots */}
+          <div className="flex items-center justify-center gap-3 py-1" aria-label="Beat indicator">
+            {Array.from({ length: beatsPerBar }).map((_, idx) => {
+              const active = isPlaying && currentBeat === idx;
+              const isDown = idx === 0 && accentFirst;
+              return (
+                <span
+                  key={idx}
+                  className={`w-4 h-4 rounded-full transition-transform duration-75 ${
+                    active
+                      ? isDown
+                        ? 'bg-indigo-500 scale-125'
+                        : 'bg-emerald-400 scale-125'
+                      : isDown
+                      ? 'bg-indigo-200 dark:bg-indigo-900'
+                      : 'bg-slate-200 dark:bg-slate-700'
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          {/* Time Signature */}
+          <div>
+            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+              Time Signature
+            </label>
+            <div className="grid grid-cols-4 gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+              {TIME_SIGNATURES.map((sig) => (
+                <button
+                  key={sig.label}
+                  type="button"
+                  onClick={() => setBeatsPerBar(sig.beats)}
+                  className={`py-2 rounded-lg text-xs font-bold transition ${
+                    beatsPerBar === sig.beats
+                      ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {sig.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Accent & Click Toggles */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAccentFirst((a) => !a)}
+              className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
+                accentFirst
+                  ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                  : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              1st Accent: {accentFirst ? 'On' : 'Off'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((s) => !s)}
+              className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+              title={soundEnabled ? 'Mute Click' : 'Unmute Click'}
+            >
+              {soundEnabled && audioEnabled ? (
+                <Volume2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              ) : (
+                <VolumeX className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-3.5 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setIsPlaying((p) => !p)}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white shadow-xs transition active:scale-95 ${
-              isPlaying
-                ? 'bg-rose-600 hover:bg-rose-700'
-                : 'bg-indigo-600 hover:bg-indigo-700'
+            className={`inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition active:scale-95 ${
+              isPlaying ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'
             }`}
           >
             {isPlaying ? (
@@ -145,114 +260,17 @@ const Metronome = ({ audioEnabled = true }) => {
               </>
             )}
           </button>
-
-          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl p-1 border border-slate-200/70 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => adjustBpm(-1)}
-              className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-900 text-slate-700 dark:text-slate-200 transition"
-              aria-label="Decrease BPM"
-            >
-              <Minus className="w-3.5 h-3.5" />
-            </button>
-            <div className="px-2 text-center min-w-[72px]">
-              <span className="font-mono font-extrabold text-sm text-slate-900 dark:text-slate-100">
-                {bpm}
-              </span>
-              <span className="text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 ml-1">
-                BPM
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => adjustBpm(1)}
-              className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-900 text-slate-700 dark:text-slate-200 transition"
-              aria-label="Increase BPM"
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <input
-            type="range"
-            min="30"
-            max="240"
-            value={bpm}
-            onChange={(e) => setBpm(Number(e.target.value))}
-            aria-label="Tempo slider"
-            className="hidden sm:block w-28 accent-indigo-600 cursor-pointer"
-          />
-        </div>
-
-        {/* Beat Dots + Meter + Accent/Click Toggles */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5" aria-label="Beat indicator">
-            {Array.from({ length: beatsPerBar }).map((_, idx) => {
-              const active = isPlaying && currentBeat === idx;
-              const isDown = idx === 0 && accentFirst;
-              return (
-                <span
-                  key={idx}
-                  className={`w-3 h-3 rounded-full transition-transform duration-75 ${
-                    active
-                      ? isDown
-                        ? 'bg-indigo-500 scale-125'
-                        : 'bg-emerald-400 scale-125'
-                      : isDown
-                      ? 'bg-indigo-200 dark:bg-indigo-900'
-                      : 'bg-slate-200 dark:bg-slate-700'
-                  }`}
-                />
-              );
-            })}
-          </div>
-
-          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200/70 dark:border-slate-700">
-            {TIME_SIGNATURES.map((sig) => (
-              <button
-                key={sig.label}
-                type="button"
-                onClick={() => setBeatsPerBar(sig.beats)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-                  beatsPerBar === sig.beats
-                    ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {sig.label}
-              </button>
-            ))}
-          </div>
-
           <button
             type="button"
-            onClick={() => setAccentFirst((a) => !a)}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${
-              accentFirst
-                ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-            }`}
-            title="Accent beat 1"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition"
           >
-            1st Accent
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSoundEnabled((s) => !s)}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
-            title={soundEnabled ? 'Mute Metronome Click' : 'Unmute Metronome Click'}
-          >
-            {soundEnabled && audioEnabled ? (
-              <Volume2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            ) : (
-              <VolumeX className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-            )}
+            Close
           </button>
         </div>
       </div>
-    </section>
+    </div>
   );
 };
 
-export default Metronome;
+export default MetronomeModal;

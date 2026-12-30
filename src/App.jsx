@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { CLEF_CONFIGS, NATURAL_LETTERS, SPRINT_DURATION } from './config';
 import { buildActivePool, pickNextNote, evaluateAnswer, computeAccuracy, formatNoteLabel } from './helper';
-import Metronome from './Metronome';
+import MetronomeModal from './Metronome';
 import StaffDisplay from './StaffDisplay';
 import InputControls from './InputControls';
 import StatsDashboard from './StatsDashboard';
@@ -36,6 +36,8 @@ export default function App() {
     const handleToggleTheme = () => {
         setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
     };
+
+    const [isMetronomeOpen, setIsMetronomeOpen] = useState(false);
 
     // Configuration State
     const [clef, setClef] = useState('treble');
@@ -404,6 +406,7 @@ export default function App() {
       <NavBar
         mode={mode}
         theme={theme}
+        onOpenMetronome={() => setIsMetronomeOpen(true)}
         onToggleTheme={handleToggleTheme}
         onSelectMode={handleSelectMode}
         sprintStatus={sprintStatus}
@@ -416,7 +419,11 @@ export default function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-        <Metronome audioEnabled={audioEnabled} />
+        <MetronomeModal
+            isOpen={isMetronomeOpen}
+            onClose={() => setIsMetronomeOpen(false)}
+            audioEnabled={audioEnabled}
+        />
         <StaffDisplay
           clef={clef}
           currentNote={currentNote}

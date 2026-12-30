@@ -1,4 +1,4 @@
-import { Sun, Moon, Play, Pause, RotateCcw, Settings, Volume2, VolumeX, Music, Clock, Target, Infinity as InfinityIcon } from 'lucide-react';
+import { Sun, Moon, Play, Pause, RotateCcw, Settings, Volume2, VolumeX, Music, Clock, Target, Timer, Infinity as InfinityIcon } from 'lucide-react';
 import { MODES, SPRINT_DURATION } from './config';
 import { formatClock } from './helper';
 
@@ -12,6 +12,7 @@ const NavBar = (
     {
         mode,
         theme,
+        onOpenMetronome,
         onToggleTheme,
         onSelectMode,
         sprintStatus,
@@ -140,6 +141,16 @@ const NavBar = (
               <VolumeX className="w-4 h-4 text-slate-400 dark:text-slate-500" />
             )}
           </button>
+          <button
+                type="button"
+                onClick={onOpenMetronome}
+                className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+                title="Open Metronome"
+                aria-label="Open Metronome"
+                >
+                <Timer className="w-4 h-4 text-slate-700 dark:text-slate-200" />
+            </button>
+
           {/* Settings Modal Trigger */}
           <button
             type="button"
