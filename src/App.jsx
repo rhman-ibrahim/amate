@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { CLEF_CONFIGS, NATURAL_LETTERS, SPRINT_DURATION } from './config';
 import { buildActivePool, pickNextNote, evaluateAnswer, computeAccuracy, formatNoteLabel } from './helper';
+import Metronome from './Metronome';
 import StaffDisplay from './StaffDisplay';
 import InputControls from './InputControls';
 import StatsDashboard from './StatsDashboard';
@@ -415,6 +416,7 @@ export default function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+        <Metronome audioEnabled={audioEnabled} />
         <StaffDisplay
           clef={clef}
           currentNote={currentNote}
