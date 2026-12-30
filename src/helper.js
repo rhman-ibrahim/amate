@@ -72,32 +72,6 @@ export const buildActivePool = (minNoteId, maxNoteId, includeAccidentals) => {
 };
 
 /**
- * Build the 3-octave piano keyboard layout (C3–B5).
- */
-export const buildKeyboardLayout = () => {
-  const whites = [];
-  const blacks = [];
-  let whiteIdx = 0;
-
-  for (let oct = 3; oct <= 5; oct++) {
-    NATURAL_LETTERS.forEach((letter) => {
-      const midi = (oct + 1) * 12 + LETTER_TO_SEMITONE[letter];
-      whites.push({ letter, octave: oct, midi, whiteIdx });
-      if (['C', 'D', 'F', 'G', 'A'].includes(letter)) {
-        blacks.push({
-          sharpLetter: letter,
-          octave: oct,
-          midi: midi + 1,
-          afterWhiteIdx: whiteIdx
-        });
-      }
-      whiteIdx++;
-    });
-  }
-  return { whiteKeys: whites, blackKeys: blacks };
-};
-
-/**
  * Pick the next note from the pool (uniform or weak-note weighted).
  */
 export const pickNextNote = (
@@ -153,28 +127,23 @@ export const pickNextNote = (
  * Returns { isCorrect, playedMidi }.
  */
 export const evaluateAnswer = (input, currentNote) => {
-  let isCorrect = false;
-  let playedMidi = currentNote.midi;
 
-  if (input.midi !== undefined) {
-    playedMidi = input.midi;
-    if (input.source === 'piano' && (currentNote.midi < 48 || currentNote.midi > 83)) {
-      isCorrect = input.midi % 12 === currentNote.midi % 12;
-    } else {
-      isCorrect = input.midi === currentNote.midi;
+    let isCorrect = false;
+    let playedMidi = currentNote.midi;
+
+    if (input.letter !== undefined) {
+        const targetPc = currentNote.midi % 12;
+        const inputPc =
+        (LETTER_TO_SEMITONE[input.letter] +
+            (input.accidental === '#' ? 1 : input.accidental === 'b' ? -1 : 0) +
+            12) %
+        12;
+        isCorrect = targetPc === inputPc;
+        playedMidi = (currentNote.octave + 1) * 12 + inputPc;
     }
-  } else if (input.letter !== undefined) {
-    const targetPc = currentNote.midi % 12;
-    const inputPc =
-      (LETTER_TO_SEMITONE[input.letter] +
-        (input.accidental === '#' ? 1 : input.accidental === 'b' ? -1 : 0) +
-        12) %
-      12;
-    isCorrect = targetPc === inputPc;
-    playedMidi = (currentNote.octave + 1) * 12 + inputPc;
-  }
 
-  return { isCorrect, playedMidi };
+    return { isCorrect, playedMidi };
+
 };
 
 /**
