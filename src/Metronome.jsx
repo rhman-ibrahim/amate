@@ -97,6 +97,17 @@ const MetronomeModal = ({ isOpen, onClose, audioEnabled = true }) => {
     };
   }, [isPlaying, scheduleClick]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      setIsPlaying(false);
+    }
+  }, [isOpen]);
+
+  const handleClose = useCallback(() => {
+    setIsPlaying(false);
+    onClose();
+  }, [onClose]);
+
   if (!isOpen) return null;
 
   const adjustBpm = (delta) => setBpm((prev) => Math.min(240, Math.max(30, prev + delta)));
@@ -119,7 +130,7 @@ const MetronomeModal = ({ isOpen, onClose, audioEnabled = true }) => {
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 dark:hover:text-slate-200 dark:hover:bg-slate-700 transition"
           >
             <X className="w-5 h-5" />
@@ -262,7 +273,7 @@ const MetronomeModal = ({ isOpen, onClose, audioEnabled = true }) => {
           </button>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition"
           >
             Close

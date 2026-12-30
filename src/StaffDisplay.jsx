@@ -1,7 +1,13 @@
 import React from 'react';
-import { Play, Pause, RotateCcw, Clock, Award, Volume2 } from 'lucide-react';
-import { CLEF_CONFIGS } from './config';
-import { formatNoteLabel } from './helper';
+import { Play, Pause, RotateCcw, Clock, Award, Volume2, Infinity as InfinityIcon, Target } from 'lucide-react';
+import { CLEF_CONFIGS, MODES, SPRINT_DURATION } from './config';
+import { formatNoteLabel, formatClock } from './helper';
+
+const MODE_ICONS = {
+  untimed: InfinityIcon,
+  sprint: Clock,
+  weak: Target
+};
 
 const StaffDisplay = ({
   clef,
@@ -10,9 +16,12 @@ const StaffDisplay = ({
   feedback,
   shakeTrigger,
   mode,
+  onSelectMode,
   sprintStatus,
+  sprintRemaining,
   sprintSummary,
   onStartSprint,
+  onPauseSprint,
   onResetSprint,
   onPlayReference,
   namingSystem,
@@ -226,25 +235,99 @@ const StaffDisplay = ({
     >
       {/* Top Status Strip */}
       <div className="px-5 py-3 bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
             {CLEF_CONFIGS[clef].name}
           </span>
           <span className="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold">
             Range: {rangeText}
           </span>
+
+          {onSelectMode && (
+            <div
+              role="group"
+              aria-label="Practice Modes"
+              className="flex items-center bg-slate-200/70 dark:bg-slate-700/80 p-0.5 rounded-lg"
+            >
+              {MODES.map((m) => {
+                const Icon = MODE_ICONS[m.id];
+                const active = mode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onSelectMode(m.id)}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition ${
+                      active
+                        ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {Icon && <Icon className="w-3 h-3" />}
+                    <span>{m.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <div
-          className={`text-xs font-bold px-3 py-1 rounded-full transition-colors ${
-            feedbackStyles[feedback.type]
-          }`}
-        >
-          {feedback.message}
+        <div className="flex items-center gap-2">
+          {mode === 'sprint' && sprintRemaining !== undefined && (
+            <div className="flex items-center gap-1.5 bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 px-2.5 py-1 rounded-lg">
+              <span
+                className={`font-mono font-extrabold text-xs ${
+                  sprintRemaining <= 10 && sprintStatus === 'RUNNING'
+                    ? 'text-rose-600 dark:text-rose-400 animate-pulse'
+                    : 'text-indigo-900 dark:text-indigo-200'
+                }`}
+              >
+                {formatClock(sprintRemaining)}
+              </span>
+              {(sprintStatus === 'IDLE' || sprintStatus === 'PAUSED') && (
+                <button
+                  type="button"
+                  onClick={onStartSprint}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition"
+                >
+                  <Play className="w-3 h-3 fill-current" />
+                  <span>{sprintStatus === 'PAUSED' ? 'Resume' : 'Start'}</span>
+                </button>
+              )}
+              {sprintStatus === 'RUNNING' && onPauseSprint && (
+                <button
+                  type="button"
+                  onClick={onPauseSprint}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition"
+                >
+                  <Pause className="w-3 h-3 fill-current" />
+                  <span>Pause</span>
+                </button>
+              )}
+              {sprintStatus !== 'IDLE' && (
+                <button
+                  type="button"
+                  onClick={onResetSprint}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition"
+                  title={`Reset Sprint to ${SPRINT_DURATION}s`}
+                >
+                  <RotateCcw className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          )}
+
+          <div
+            className={`text-xs font-bold px-3 py-1 rounded-full transition-colors ${
+              feedbackStyles[feedback.type]
+            }`}
+          >
+            {feedback.message}
+          </div>
         </div>
       </div>
 
-        {/* Sprint IDLE / PAUSED Overlay */}
+      {/* Sprint IDLE / PAUSED Overlay */}
       {isObscured && (
         <div className="absolute inset-0 top-[49px] bg-white/90 dark:bg-slate-900/95 backdrop-blur-md z-20 flex flex-col items-center justify-center p-6 text-center">
           <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3">
@@ -262,7 +345,7 @@ const StaffDisplay = ({
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mt-1 mb-4">
             {sprintStatus === 'PAUSED'
               ? 'The staff is hidden while paused so you cannot read ahead. Click Resume when you are ready.'
-              : 'The timer will not auto-start. Click Start below or in the top bar whenever you are ready to begin.'}
+              : 'The timer will not auto-start. Click Start below whenever you are ready to begin.'}
           </p>
           <button
             type="button"
