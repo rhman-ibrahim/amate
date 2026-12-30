@@ -10,6 +10,32 @@ import NavBar from './NavBar';
 
 export default function App() {
 
+    const [theme, setTheme] = useState(
+        () => {
+            try {
+                const saved = localStorage.getItem('theme');
+                if (saved === 'dark' || saved === 'light') return saved;
+                return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch {
+                return 'light';
+            }
+        }
+    );
+
+    useEffect(
+        () => {
+            const isDark = theme === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            try {
+                localStorage.setItem('theme', theme);
+            } catch {}
+        }, [theme]
+    );
+
+    const handleToggleTheme = () => {
+        setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    };
+
     // Configuration State
     const [clef, setClef] = useState('treble');
     const [mode, setMode] = useState('untimed');
@@ -373,9 +399,11 @@ export default function App() {
   const isInputDisabled = mode === 'sprint' && sprintStatus !== 'RUNNING';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
       <NavBar
         mode={mode}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onSelectMode={handleSelectMode}
         sprintStatus={sprintStatus}
         sprintRemaining={sprintRemaining}

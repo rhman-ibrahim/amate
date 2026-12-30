@@ -39,7 +39,7 @@ const StaffDisplay = ({
           y1={y}
           x2={staffRight}
           y2={y}
-          stroke="#334155"
+          className="stroke-slate-700 dark:stroke-slate-300"
           strokeWidth="1.6"
         />
       );
@@ -53,8 +53,7 @@ const StaffDisplay = ({
           y={topY + 54}
           fontSize="86"
           fontFamily="serif"
-          fill="#0f172a"
-          className="select-none"
+          className="fill-slate-900 dark:fill-slate-100 select-none"
         >
           𝄞
         </text>
@@ -67,8 +66,7 @@ const StaffDisplay = ({
           y={topY + 46}
           fontSize="68"
           fontFamily="serif"
-          fill="#0f172a"
-          className="select-none"
+          className="fill-slate-900 dark:fill-slate-100 select-none"
         >
           𝄢
         </text>
@@ -81,8 +79,7 @@ const StaffDisplay = ({
           y={topY + 52}
           fontSize="72"
           fontFamily="serif"
-          fill="#0f172a"
-          className="select-none"
+          className="fill-slate-900 dark:fill-slate-100 select-none"
         >
           𝄡
         </text>
@@ -95,8 +92,7 @@ const StaffDisplay = ({
           y={topY + 38}
           fontSize="72"
           fontFamily="serif"
-          fill="#0f172a"
-          className="select-none"
+          className="fill-slate-900 dark:fill-slate-100 select-none"
         >
           𝄡
         </text>
@@ -126,7 +122,7 @@ const StaffDisplay = ({
             y1={ly}
             x2={noteX + 20}
             y2={ly}
-            stroke="#334155"
+            className="stroke-slate-700 dark:stroke-slate-300"
             strokeWidth="1.8"
           />
         );
@@ -142,7 +138,7 @@ const StaffDisplay = ({
             y1={ly}
             x2={noteX + 20}
             y2={ly}
-            stroke="#334155"
+            className="stroke-slate-700 dark:stroke-slate-300"
             strokeWidth="1.8"
           />
         );
@@ -153,7 +149,9 @@ const StaffDisplay = ({
     const stemDown = currentNote.diatonicIndex >= middleLineDiatonic;
     const stemX = stemDown ? noteX - 8.5 : noteX + 8.5;
     const stemY2 = stemDown ? noteY + 44 : noteY - 44;
-    const noteColor = mistakeOnCurrent ? '#e11d48' : '#0f172a';
+    const noteColorClass = mistakeOnCurrent
+      ? 'fill-rose-600 stroke-rose-600 dark:fill-rose-400 dark:stroke-rose-400'
+      : 'fill-slate-900 stroke-slate-900 dark:fill-slate-100 dark:stroke-slate-100';
 
     return (
       <g
@@ -167,7 +165,7 @@ const StaffDisplay = ({
             y={noteY + 9}
             fontSize="30"
             fontFamily="serif"
-            fill={noteColor}
+            className={noteColorClass}
             fontWeight="bold"
           >
             ♯
@@ -179,7 +177,7 @@ const StaffDisplay = ({
             y={noteY + 7}
             fontSize="30"
             fontFamily="serif"
-            fill={noteColor}
+            className={noteColorClass}
             fontWeight="bold"
           >
             ♭
@@ -190,7 +188,7 @@ const StaffDisplay = ({
           y1={noteY}
           x2={stemX}
           y2={stemY2}
-          stroke={noteColor}
+          className={noteColorClass}
           strokeWidth="2.2"
           strokeLinecap="round"
         />
@@ -200,7 +198,7 @@ const StaffDisplay = ({
           rx="9.5"
           ry="6.8"
           transform={`rotate(-16 ${noteX} ${noteY})`}
-          fill={noteColor}
+          className={noteColorClass}
         />
       </g>
     );
@@ -214,25 +212,25 @@ const StaffDisplay = ({
   )} – ${formatNoteLabel(maxNoteId[0], '', maxNoteId.slice(1), namingSystem)}`;
 
   const feedbackStyles = {
-    neutral: 'bg-slate-100 text-slate-600',
-    correct: 'bg-emerald-100 text-emerald-700',
-    error: 'bg-rose-100 text-rose-700'
+    neutral: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+    correct: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300',
+    error: 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300'
   };
 
   return (
     <section
       key={shakeTrigger}
-      className={`bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden relative ${
+      className={`bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden relative transition-colors ${
         shakeTrigger > 0 && feedback.type === 'error' ? 'animate-[shake_0.32s_ease-in-out]' : ''
       }`}
     >
       {/* Top Status Strip */}
-      <div className="px-5 py-3 bg-slate-50/90 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+      <div className="px-5 py-3 bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
+          <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
             {CLEF_CONFIGS[clef].name}
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-slate-200/70 text-slate-700 text-xs font-semibold">
+          <span className="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold">
             Range: {rangeText}
           </span>
         </div>
@@ -246,22 +244,22 @@ const StaffDisplay = ({
         </div>
       </div>
 
-      {/* Sprint IDLE / PAUSED Overlay */}
+        {/* Sprint IDLE / PAUSED Overlay */}
       {isObscured && (
-        <div className="absolute inset-0 top-[49px] bg-white/90 backdrop-blur-md z-20 flex flex-col items-center justify-center p-6 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-3">
+        <div className="absolute inset-0 top-[49px] bg-white/90 dark:bg-slate-900/95 backdrop-blur-md z-20 flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3">
             {sprintStatus === 'PAUSED' ? (
               <Pause className="w-6 h-6" />
             ) : (
               <Clock className="w-6 h-6" />
             )}
           </div>
-          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-100">
             {sprintStatus === 'PAUSED'
               ? 'Sprint Paused'
               : 'Press Start to Begin 60s Sprint'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-md mt-1 mb-4">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mt-1 mb-4">
             {sprintStatus === 'PAUSED'
               ? 'The staff is hidden while paused so you cannot read ahead. Click Resume when you are ready.'
               : 'The timer will not auto-start. Click Start below or in the top bar whenever you are ready to begin.'}
@@ -279,14 +277,14 @@ const StaffDisplay = ({
 
       {/* Sprint FINISHED Summary Overlay */}
       {mode === 'sprint' && sprintStatus === 'FINISHED' && (
-        <div className="absolute inset-0 top-[49px] bg-white/95 backdrop-blur-md z-20 flex flex-col items-center justify-center p-6 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-2">
+        <div className="absolute inset-0 top-[49px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md z-20 flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-2">
             <Award className="w-7 h-7" />
           </div>
-          <h2 className="text-xl font-extrabold text-slate-900">
+          <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
             Sprint Complete! {sprintSummary.correct} Notes
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-md mt-1 mb-4">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md mt-1 mb-4">
             Accuracy: <strong>{sprintSummary.accuracy}%</strong> • Speed:{' '}
             <strong>{sprintSummary.npm} NPM</strong> • Best Streak:{' '}
             <strong>{sprintSummary.bestStreak}</strong>
@@ -304,7 +302,7 @@ const StaffDisplay = ({
 
       {/* SVG Musical Staff Canvas */}
       <div
-        className={`w-full flex items-center justify-center py-4 px-2 sm:px-6 bg-gradient-to-b from-white to-slate-50/40 transition duration-200 ${
+        className={`w-full flex items-center justify-center py-4 px-2 sm:px-6 bg-gradient-to-b from-white to-slate-50/40 dark:from-slate-900 dark:to-slate-950/60 transition duration-200 ${
           isObscured ? 'blur-md opacity-30 select-none pointer-events-none' : ''
         }`}
       >
@@ -320,7 +318,7 @@ const StaffDisplay = ({
                 y1={52}
                 x2={staffLeft}
                 y2={185 + 4 * lineSpacing}
-                stroke="#0f172a"
+                className="stroke-slate-900 dark:stroke-slate-100"
                 strokeWidth="2.5"
               />
               <text
@@ -328,7 +326,7 @@ const StaffDisplay = ({
                 y={185 + 46}
                 fontSize="185"
                 fontFamily="serif"
-                fill="#1e293b"
+                className="fill-slate-800 dark:fill-slate-200"
                 fontWeight="300"
               >
                 {'{'}
@@ -345,7 +343,7 @@ const StaffDisplay = ({
                 y1={76}
                 x2={staffLeft}
                 y2={76 + 4 * lineSpacing}
-                stroke="#0f172a"
+                className="stroke-slate-900 dark:stroke-slate-100"
                 strokeWidth="2.2"
               />
               {renderFiveLines(76)}
@@ -357,18 +355,18 @@ const StaffDisplay = ({
       </div>
 
       {/* Bottom Action Footer */}
-      <div className="px-5 py-2.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+      <div className="px-5 py-2.5 bg-slate-50/70 dark:bg-slate-800/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
         <button
           type="button"
           onClick={onPlayReference}
           disabled={isObscured}
-          className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-indigo-600 disabled:opacity-40 transition"
+          className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 disabled:opacity-40 transition"
         >
           <Volume2 className="w-3.5 h-3.5" />
           <span>Hear Reference Pitch</span>
         </button>
-        <span className="hidden sm:inline text-slate-400">
-          Shortcut: <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[10px] font-mono text-slate-600">A–G</kbd> keys • <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[10px] font-mono text-slate-600">Space</kbd> replay pitch
+        <span className="hidden sm:inline text-slate-400 dark:text-slate-500">
+          Shortcut: <kbd className="px-1.5 py-0.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-[10px] font-mono text-slate-600 dark:text-slate-300">A–G</kbd> keys • <kbd className="px-1.5 py-0.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-[10px] font-mono text-slate-600 dark:text-slate-300">Space</kbd> replay pitch
         </span>
       </div>
     </section>
