@@ -1,6 +1,14 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { CLEF_CONFIGS, NATURAL_LETTERS, SPRINT_DURATION } from './config';
+import {
+  Music,
+  Timer,
+  BarChart3,
+  Sliders,
+  ArrowUpRight
+} from 'lucide-react';
+import { CLEF_CONFIGS, NATURAL_LETTERS, SPRINT_DURATION, MODES } from './config';
 import { buildActivePool, pickNextNote, evaluateAnswer, computeAccuracy, formatNoteLabel } from './helper';
+import FeatureModal from './FeatureModal';
 import MetronomeModal from './Metronome';
 import StaffDisplay from './StaffDisplay';
 import InputControls from './InputControls';
@@ -8,69 +16,61 @@ import StatsDashboard from './StatsDashboard';
 import SettingsModal from './SettingsModal';
 import NavBar from './NavBar';
 
-
 export default function App() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
 
-    const [theme, setTheme] = useState(
-        () => {
-            try {
-                const saved = localStorage.getItem('theme');
-                if (saved === 'dark' || saved === 'light') return saved;
-                return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            } catch {
-                return 'light';
-            }
-        }
-    );
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {}
+  }, [theme]);
 
-    useEffect(
-        () => {
-            const isDark = theme === 'dark';
-            document.documentElement.classList.toggle('dark', isDark);
-            try {
-                localStorage.setItem('theme', theme);
-            } catch {}
-        }, [theme]
-    );
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
-    const handleToggleTheme = () => {
-        setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-    };
+  // Single modal controller: 'studio' | 'metronome' | 'stats' | 'settings' | null
+  const [activeModal, setActiveModal] = useState(null);
 
-    const [isMetronomeOpen, setIsMetronomeOpen] = useState(false);
+  // Configuration State
+  const [clef, setClef] = useState('treble');
+  const [mode, setMode] = useState('untimed');
+  const [difficulty, setDifficulty] = useState('beginner');
+  const [minNoteId, setMinNoteId] = useState('G3');
+  const [maxNoteId, setMaxNoteId] = useState('A5');
+  const [includeAccidentals, setIncludeAccidentals] = useState(false);
+  const [namingSystem, setNamingSystem] = useState('solfege');
+  const [audioEnabled, setAudioEnabled] = useState(true);
 
-    // Configuration State
-    const [clef, setClef] = useState('treble');
-    const [mode, setMode] = useState('untimed');
-    const [difficulty, setDifficulty] = useState('beginner');
-    const [minNoteId, setMinNoteId] = useState('G3');
-    const [maxNoteId, setMaxNoteId] = useState('A5');
-    const [includeAccidentals, setIncludeAccidentals] = useState(false);
-    const [namingSystem, setNamingSystem] = useState('solfege');
-    const [audioEnabled, setAudioEnabled] = useState(true);
-    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // Active Note & Feedback State
+  const [currentNote, setCurrentNote] = useState(null);
+  const [mistakeOnCurrent, setMistakeOnCurrent] = useState(false);
+  const [feedback, setFeedback] = useState({
+    type: 'neutral',
+    message: 'Identify the note on the staff'
+  });
 
-    // Active Note & Feedback State
-    const [currentNote, setCurrentNote] = useState(null);
-    const [mistakeOnCurrent, setMistakeOnCurrent] = useState(false);
-    const [feedback, setFeedback] = useState(
-        {
-            type: 'neutral',
-            message: 'Identify the note on the staff'
-        }
-    );
-    
-    const [shakeTrigger, setShakeTrigger] = useState(0);
+  const [shakeTrigger, setShakeTrigger] = useState(0);
 
-    // Sprint Timer State
-    const [sprintStatus, setSprintStatus] = useState('IDLE');
-    const [sprintRemaining, setSprintRemaining] = useState(SPRINT_DURATION);
-    const [sprintSummary, setSprintSummary] = useState({
-        correct: 0,
-        accuracy: 100,
-        npm: 0,
-        bestStreak: 0
-    });
+  // Sprint Timer State
+  const [sprintStatus, setSprintStatus] = useState('IDLE');
+  const [sprintRemaining, setSprintRemaining] = useState(SPRINT_DURATION);
+  const [sprintSummary, setSprintSummary] = useState({
+    correct: 0,
+    accuracy: 100,
+    npm: 0,
+    bestStreak: 0
+  });
 
   // Telemetry State
   const [stats, setStats] = useState({
@@ -209,7 +209,7 @@ export default function App() {
   }, [sprintStatus, stats]);
 
   // NPM Ticker
-useEffect(() => {
+  useEffect(() => {
     const id = setInterval(() => {
       if (mode === 'sprint') {
         const elapsedSec = Math.max(SPRINT_DURATION - sprintRemaining, 1);
@@ -272,7 +272,7 @@ useEffect(() => {
     }
   };
 
-// Evaluate Answer
+  // Evaluate Answer
   const handleAnswer = useCallback(
     (input) => {
       if (!currentNote) return;
@@ -363,10 +363,10 @@ useEffect(() => {
     ]
   );
 
-  // Physical Keyboard Shortcuts
+  // Physical Keyboard Shortcuts (active only in Studio modal)
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (isSettingsOpen || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (activeModal !== 'studio' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const key = e.key.toUpperCase();
       if (NATURAL_LETTERS.includes(key)) {
         handleAnswer({
@@ -381,7 +381,7 @@ useEffect(() => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isSettingsOpen, handleAnswer, currentNote, playReferencePitch]);
+  }, [activeModal, handleAnswer, currentNote, playReferencePitch]);
 
   // Settings Handlers
   const handleSelectClef = (newClef) => {
@@ -409,6 +409,7 @@ useEffect(() => {
   };
 
   const isInputDisabled = mode === 'sprint' && sprintStatus !== 'RUNNING';
+  const isSprintRunning = mode === 'sprint' && sprintStatus === 'RUNNING';
 
   const handleResetStats = () => {
     const freshStats = {
@@ -432,64 +433,104 @@ useEffect(() => {
     }
   };
 
+  const modeLabel = MODES.find((m) => m.id === mode)?.label ?? mode;
+  const accuracy = computeAccuracy(stats);
+  const rangeSummary = `${formatNoteLabel(minNoteId[0], '', minNoteId.slice(1), namingSystem)} – ${formatNoteLabel(maxNoteId[0], '', maxNoteId.slice(1), namingSystem)}`;
+
+  const launcherCards = [
+    {
+      id: 'studio',
+      title: 'Sight-Reading Studio',
+      description: 'Interactive staff display, reference pitch playback, and note input controls.',
+      meta: `${modeLabel} • ${CLEF_CONFIGS[clef].name}`,
+      icon: Music,
+      accent: 'from-indigo-600 to-violet-700'
+    },
+    {
+      id: 'metronome',
+      title: 'Metronome',
+      description: 'Tempo trainer with time signatures and downbeat accent (stops on close).',
+      meta: '30–240 BPM',
+      icon: Timer,
+      accent: 'from-emerald-600 to-teal-700'
+    },
+    {
+      id: 'stats',
+      title: 'Stats Dashboard',
+      description: 'Session accuracy, speed, streak telemetry, and per-note mastery.',
+      meta: `${accuracy}% acc • ${npm} NPM`,
+      icon: BarChart3,
+      accent: 'from-amber-500 to-orange-600'
+    },
+    {
+      id: 'settings',
+      title: 'Settings',
+      description: 'Clef, difficulty presets, custom note range, accidentals, and naming.',
+      meta: `${rangeSummary} • ${namingSystem === 'solfege' ? 'Solfège' : 'English'}`,
+      icon: Sliders,
+      accent: 'from-slate-700 to-slate-900'
+    }
+  ];
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
       <NavBar
-        mode={mode}
         theme={theme}
-        onOpenMetronome={() => setIsMetronomeOpen(true)}
         onToggleTheme={handleToggleTheme}
-        onSelectMode={handleSelectMode}
-        sprintStatus={sprintStatus}
-        sprintRemaining={sprintRemaining}
-        onStartSprint={handleStartSprint}
-        onPauseSprint={handlePauseSprint}
-        onResetSprint={handleResetSprint}
         audioEnabled={audioEnabled}
         onToggleAudio={() => setAudioEnabled((a) => !a)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
       />
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-        <MetronomeModal
-            isOpen={isMetronomeOpen}
-            onClose={() => setIsMetronomeOpen(false)}
-            audioEnabled={audioEnabled}
-        />
-        <StaffDisplay
-          clef={clef}
-          currentNote={currentNote}
-          mistakeOnCurrent={mistakeOnCurrent}
-          feedback={feedback}
-          shakeTrigger={shakeTrigger}
-          mode={mode}
-          sprintStatus={sprintStatus}
-          sprintSummary={sprintSummary}
-          onStartSprint={handleStartSprint}
-          onResetSprint={handleResetSprint}
-          onPlayReference={() => currentNote && playReferencePitch(currentNote.midi, false)}
-          namingSystem={namingSystem}
-          minNoteId={minNoteId}
-          maxNoteId={maxNoteId}
-        />
-        <InputControls
-          namingSystem={namingSystem}
-          includeAccidentals={includeAccidentals}
-          disabled={isInputDisabled}
-          onAnswer={handleAnswer}
-        />
-        <StatsDashboard
-          stats={stats}
-          npm={npm}
-          activePool={activePool}
-          namingSystem={namingSystem}
-          mode={mode}
-          onSwitchToWeakMode={() => handleSelectMode('weak')}
-          onResetStats={handleResetStats}
-        />
+
+      {/* Dashboard Launcher Home */}
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8">
+        <div className="mb-6">
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+            Practice Modules
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Select a module to open its workspace.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {launcherCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => setActiveModal(card.id)}
+                className="group text-left bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${card.accent} text-white flex items-center justify-center shadow-sm`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <ArrowUpRight className="w-5 h-5 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition" />
+                </div>
+
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                    {card.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    {card.description}
+                  </p>
+                </div>
+
+                <div className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1 rounded-full self-start">
+                  {card.meta}
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </main>
+
+      {/* Modal 1: Settings */}
       <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
+        isOpen={activeModal === 'settings'}
+        onClose={() => setActiveModal(null)}
         clef={clef}
         onSelectClef={handleSelectClef}
         difficulty={difficulty}
@@ -502,6 +543,73 @@ useEffect(() => {
         namingSystem={namingSystem}
         onSelectNamingSystem={setNamingSystem}
       />
+
+      {/* Modal 2: Metronome */}
+      <MetronomeModal
+        isOpen={activeModal === 'metronome'}
+        onClose={() => setActiveModal(null)}
+        audioEnabled={audioEnabled}
+      />
+
+      {/* Modal 3: Staff Display & Input Controls */}
+      <FeatureModal
+        isOpen={activeModal === 'studio'}
+        onClose={() => setActiveModal(null)}
+        title="Sight-Reading Studio"
+        subtitle={`${CLEF_CONFIGS[clef].name} • ${rangeSummary}`}
+        maxWidth="max-w-4xl"
+        preventClose={isSprintRunning}
+      >
+        <div className="space-y-5">
+          <StaffDisplay
+            clef={clef}
+            currentNote={currentNote}
+            mistakeOnCurrent={mistakeOnCurrent}
+            feedback={feedback}
+            shakeTrigger={shakeTrigger}
+            mode={mode}
+            onSelectMode={handleSelectMode}
+            sprintStatus={sprintStatus}
+            sprintRemaining={sprintRemaining}
+            sprintSummary={sprintSummary}
+            onStartSprint={handleStartSprint}
+            onPauseSprint={handlePauseSprint}
+            onResetSprint={handleResetSprint}
+            onPlayReference={() => currentNote && playReferencePitch(currentNote.midi, false)}
+            namingSystem={namingSystem}
+            minNoteId={minNoteId}
+            maxNoteId={maxNoteId}
+          />
+          <InputControls
+            namingSystem={namingSystem}
+            includeAccidentals={includeAccidentals}
+            disabled={isInputDisabled}
+            onAnswer={handleAnswer}
+          />
+        </div>
+      </FeatureModal>
+
+      {/* Modal 4: Stats Dashboard */}
+      <FeatureModal
+        isOpen={activeModal === 'stats'}
+        onClose={() => setActiveModal(null)}
+        title="Stats Dashboard"
+        subtitle="Session telemetry and note mastery"
+        maxWidth="max-w-4xl"
+      >
+        <StatsDashboard
+          stats={stats}
+          npm={npm}
+          activePool={activePool}
+          namingSystem={namingSystem}
+          mode={mode}
+          onSwitchToWeakMode={() => {
+            handleSelectMode('weak');
+            setActiveModal('studio');
+          }}
+          onResetStats={handleResetStats}
+        />
+      </FeatureModal>
     </div>
   );
 }
