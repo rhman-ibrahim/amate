@@ -11,10 +11,12 @@ const StatsDashboard = ({
   onSwitchToWeakMode,
   onResetStats
 }) => {
+
   const accuracy = computeAccuracy(stats);
+  const hasNoteHistory = Object.keys(stats.noteHistory || {}).length > 0;
 
   return (
-<div className="space-y-4">
+    <div className="space-y-4">
       {/* 4 Telemetry Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs flex flex-col justify-between transition-colors">
@@ -96,15 +98,27 @@ const StatsDashboard = ({
               Low-accuracy notes are automatically prioritized when Weak-Note Focus is active.
             </p>
           </div>
-          {mode !== 'weak' && (
+
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            {mode !== 'weak' && (
+              <button
+                type="button"
+                onClick={onSwitchToWeakMode}
+                className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition"
+              >
+                Drill Weak Notes →
+              </button>
+            )}
             <button
               type="button"
-              onClick={onSwitchToWeakMode}
-              className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition"
+              onClick={onResetStats}
+              disabled={!hasNoteHistory && stats.attempts === 0}
+              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/50 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 disabled:opacity-40 disabled:pointer-events-none text-xs font-bold transition"
+              title="Reset session and per-note stats"
             >
-              Drill Weak Notes →
+              Reset All
             </button>
-          )}
+          </div>
         </div>
 
         <div className="grid grid-cols-4 sm:grid-cols-7 md:grid-cols-9 gap-2">

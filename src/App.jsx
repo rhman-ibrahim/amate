@@ -209,13 +209,14 @@ export default function App() {
   }, [sprintStatus, stats]);
 
   // NPM Ticker
-  useEffect(() => {
+useEffect(() => {
     const id = setInterval(() => {
       if (mode === 'sprint') {
         const elapsedSec = Math.max(SPRINT_DURATION - sprintRemaining, 1);
         setNpm(stats.attempts === 0 ? 0 : Math.round((stats.correct / elapsedSec) * 60));
       } else {
-        const elapsedMin = Math.max((Date.now() - stats.sessionStartTime) / 60000, 1 / 60);
+        const start = Number.isFinite(stats.sessionStartTime) ? stats.sessionStartTime : Date.now();
+        const elapsedMin = Math.max((Date.now() - start) / 60000, 1 / 60);
         setNpm(stats.attempts === 0 ? 0 : Math.round(stats.correct / elapsedMin));
       }
     }, 1000);
@@ -271,7 +272,7 @@ export default function App() {
     }
   };
 
-  // Evaluate Answer
+// Evaluate Answer
   const handleAnswer = useCallback(
     (input) => {
       if (!currentNote) return;
@@ -283,8 +284,8 @@ export default function App() {
         playReferencePitch(currentNote.midi, false);
 
         const updatedHistory = { ...stats.noteHistory };
-        const rec = updatedHistory[currentNote.id] || { attempts: 0, correct: 0 };
         if (!mistakeOnCurrent) {
+          const rec = updatedHistory[currentNote.id] || { attempts: 0, correct: 0 };
           updatedHistory[currentNote.id] = {
             attempts: rec.attempts + 1,
             correct: rec.correct + 1
@@ -293,13 +294,22 @@ export default function App() {
 
         setStats((prev) => {
           const nextStreak = prev.streak + 1;
+          const nextHistory = { ...prev.noteHistory };
+          if (!mistakeOnCurrent) {
+            const rec = nextHistory[currentNote.id] || { attempts: 0, correct: 0 };
+            nextHistory[currentNote.id] = {
+              attempts: rec.attempts + 1,
+              correct: rec.correct + 1
+            };
+          }
+
           return {
             ...prev,
             correct: !mistakeOnCurrent ? prev.correct + 1 : prev.correct,
             attempts: !mistakeOnCurrent ? prev.attempts + 1 : prev.attempts,
             streak: nextStreak,
             bestStreak: Math.max(prev.bestStreak, nextStreak),
-            noteHistory: updatedHistory
+            noteHistory: nextHistory
           };
         });
 
@@ -313,10 +323,6 @@ export default function App() {
         selectNextNote(activePool, mode, clef, updatedHistory, currentNote);
       } else {
         playReferencePitch(playedMidi, true);
-        if (input.midi !== undefined) {
-          setHighlightedKey({ midi: input.midi, status: 'error' });
-          setTimeout(() => setHighlightedKey(null), 260);
-        }
 
         if (!mistakeOnCurrent) {
           setMistakeOnCurrent(true);
@@ -328,7 +334,10 @@ export default function App() {
               streak: 0,
               noteHistory: {
                 ...prev.noteHistory,
-                [currentNote.id]: { attempts: rec.attempts + 1, correct: rec.correct }
+                [currentNote.id]: {
+                  attempts: rec.attempts + 1,
+                  correct: rec.correct
+                }
               }
             };
           });
@@ -401,6 +410,28 @@ export default function App() {
 
   const isInputDisabled = mode === 'sprint' && sprintStatus !== 'RUNNING';
 
+  const handleResetStats = () => {
+    const freshStats = {
+      attempts: 0,
+      correct: 0,
+      streak: 0,
+      bestStreak: 0,
+      sessionStartTime: Date.now(),
+      noteHistory: {}
+    };
+
+    setStats(freshStats);
+    setNpm(0);
+    setMistakeOnCurrent(false);
+    setFeedback({ type: 'neutral', message: 'Identify the note on the staff' });
+
+    try {
+      localStorage.setItem('amate_stats', JSON.stringify(freshStats));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
       <NavBar
@@ -453,16 +484,7 @@ export default function App() {
           namingSystem={namingSystem}
           mode={mode}
           onSwitchToWeakMode={() => handleSelectMode('weak')}
-          onResetStats={() =>
-            setStats((prev) => ({
-              ...prev,
-              correct: 0,
-              attempts: 0,
-              streak: 0,
-              bestStreak: 0,
-              sessionStartTime: Date.now()
-            }))
-          }
+          onResetStats={handleResetStats}
         />
       </main>
       <SettingsModal
