@@ -1,0 +1,119 @@
+{
+  "id": "twinkle-variation-e",
+  "title": "Twinkle, Twinkle, Little Star (Variation E)",
+  "book": "Violin Prodigy / Music Prodigy",
+  "sourceNote": "Transcribed from MuseScore score 20238772 (MuseScore 4.4.4 export). © 2024 Music Prodigy. All rights reserved. Section repeated (m.12 has backward repeat with no forward repeat, per MusicXML convention: repeat from beginning).",
+  "keySignature": "A",
+  "clef": "treble",
+  "beatsPerBar": 4,
+  "defaultBpm": 100,
+  "events": [
+    { "note": "A4", "beats": 1, "bows": "D" },
+    { "note": "A4", "beats": 1, "bows": "U" },
+    { "note": "E5", "beats": 1 },
+    { "note": "E5", "beats": 1 },
+
+    { "note": "F#5", "beats": 1 },
+    { "note": "F#5", "beats": 1 },
+    { "note": "E5", "beats": 2 },
+
+    { "note": "D5", "beats": 1, "bows": "D" },
+    { "note": "D5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+
+    { "note": "B4", "beats": 1 },
+    { "note": "B4", "beats": 1 },
+    { "note": "A4", "beats": 2 },
+
+    { "note": "E5", "beats": 1, "bows": "D" },
+    { "note": "E5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+
+    { "note": "C5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+    { "note": "B4", "beats": 2 },
+
+    { "note": "E5", "beats": 1, "bows": "U" },
+    { "note": "E5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+
+    { "note": "C5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+    { "note": "B4", "beats": 2 },
+
+    { "note": "A4", "beats": 1, "bows": "D" },
+    { "note": "A4", "beats": 1 },
+    { "note": "E5", "beats": 1 },
+    { "note": "E5", "beats": 1 },
+
+    { "note": "F#5", "beats": 1 },
+    { "note": "F#5", "beats": 1 },
+    { "note": "E5", "beats": 2 },
+
+    { "note": "D5", "beats": 1, "bows": "D" },
+    { "note": "D5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+
+    { "note": "B4", "beats": 1 },
+    { "note": "B4", "beats": 1 },
+    { "note": "A4", "beats": 2 },
+
+    { "note": "A4", "beats": 1, "bows": "D" },
+    { "note": "A4", "beats": 1, "bows": "U" },
+    { "note": "E5", "beats": 1 },
+    { "note": "E5", "beats": 1 },
+
+    { "note": "F#5", "beats": 1 },
+    { "note": "F#5", "beats": 1 },
+    { "note": "E5", "beats": 2 },
+
+    { "note": "D5", "beats": 1, "bows": "D" },
+    { "note": "D5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+
+    { "note": "B4", "beats": 1 },
+    { "note": "B4", "beats": 1 },
+    { "note": "A4", "beats": 2 },
+
+    { "note": "E5", "beats": 1, "bows": "D" },
+    { "note": "E5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+
+    { "note": "C5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+    { "note": "B4", "beats": 2 },
+
+    { "note": "E5", "beats": 1, "bows": "U" },
+    { "note": "E5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+
+    { "note": "C5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+    { "note": "B4", "beats": 2 },
+
+    { "note": "A4", "beats": 1, "bows": "D" },
+    { "note": "A4", "beats": 1 },
+    { "note": "E5", "beats": 1 },
+    { "note": "E5", "beats": 1 },
+
+    { "note": "F#5", "beats": 1 },
+    { "note": "F#5", "beats": 1 },
+    { "note": "E5", "beats": 2 },
+
+    { "note": "D5", "beats": 1, "bows": "D" },
+    { "note": "D5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+    { "note": "C5", "beats": 1 },
+
+    { "note": "B4", "beats": 1 },
+    { "note": "B4", "beats": 1 },
+    { "note": "A4", "beats": 2 }
+  ]
+}
