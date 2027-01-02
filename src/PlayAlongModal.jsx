@@ -348,7 +348,7 @@ const PlayAlongModal = ({
               );
             })}
 
-            {/* Notes */}
+{/* Notes */}
             {items.map((note, idx) => {
               const isActive = idx === activeIndex;
               const noteX = startX + note.startBeat * beatWidth + (note.beats * beatWidth) / 2;
@@ -363,17 +363,10 @@ const PlayAlongModal = ({
                 : 'fill-slate-900 stroke-slate-900 dark:fill-slate-100 dark:stroke-slate-100';
 
               return (
-                <g key={note.id}>
-                  {isActive && (
-                    <rect
-                      x={startX + note.startBeat * beatWidth - 6}
-                      y={topY - 26}
-                      width={note.beats * beatWidth - 4}
-                      height={lineSpacing * 4 + 54}
-                      rx="10"
-                      className="fill-indigo-500/12"
-                    />
-                  )}
+                <g
+                  key={note.id}
+                  className="transition-colors duration-150"
+                >
                   <line
                     x1={stemX}
                     y1={noteY}
@@ -397,7 +390,11 @@ const PlayAlongModal = ({
                       textAnchor="middle"
                       fontSize="11"
                       fontWeight="700"
-                      className="fill-slate-500 dark:fill-slate-400"
+                      className={
+                        isActive
+                          ? 'fill-indigo-600 dark:fill-indigo-400'
+                          : 'fill-slate-500 dark:fill-slate-400'
+                      }
                     >
                       {note.bowing === 'D' ? '∏' : 'V'}
                     </text>
