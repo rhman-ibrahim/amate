@@ -28,12 +28,11 @@ Each item in `events` represents one timeline item:
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `id` | `string` | Yes | Unique event identifier (e.g., `"hf-0"`). |
-| `noteId` | `string` | Yes | Pitch in scientific notation (e.g., `"C5"`, `"F#4"`, `"Bb4"`). For rests, still provide a placeholder pitch (e.g., `"F4"`). |
+| `note` | `string` | Yes | Pitch in scientific notation (e.g., `"C5"`, `"F#4"`, `"Bb4"`). For rests, still provide a placeholder pitch (e.g., `"F4"`). |
 | `beats` | `number` | Yes | Duration in beats (e.g., `0.5` for eighth, `1` for quarter, `1.5` for dotted quarter). |
-| `type` | `"note" \| "rest"` | No | Defaults to `"note"`. Set `"rest"` for rests. |
-| `accidental` | `"#" \| "b"` | No | Explicit accidental rendered via VexFlow `Accidental`. |
-| `bowing` | `"D" \| "U"` | No | Down-bow (`"D"`) or up-bow (`"U"`). |
+| `type` | `"note" or "rest"` | No | Defaults to `"note"`. Set `"rest"` for rests. |
+| `accidental` | `"#" or "b"` | No | Explicit accidental rendered via VexFlow `Accidental`. |
+| `bows` | `"D" or "U"` | No | Down-bow (`"D"`) or up-bow (`"U"`). |
 | `slurGroup` | `string` | No | Groups two or more notes into a slur (`Curve`). |
 | `tieNext` | `boolean` | No | When `true`, ties this note to the next non-rest note of the same pitch (`StaveTie`). |
 
@@ -49,11 +48,11 @@ Each item in `events` represents one timeline item:
   "beatsPerBar": 4,
   "defaultBpm": 104,
   "events": [
-    { "id": "hf-0", "noteId": "C5", "beats": 0.5, "bowing": "U", "slurGroup": "s1" },
-    { "id": "hf-1", "noteId": "F5", "beats": 1, "bowing": "D", "slurGroup": "s1" },
-    { "id": "hf-2", "noteId": "E4", "beats": 1, "bowing": "D", "tieNext": true },
-    { "id": "hf-3", "noteId": "E4", "beats": 1, "bowing": "U" },
-    { "id": "hf-4", "noteId": "F4", "beats": 1, "type": "rest" }
+    { "note": "C5", "beats": 0.5, "bows": "U", "slurGroup": "s1" },
+    { "note": "F5", "beats": 1, "bows": "D", "slurGroup": "s1" },
+    { "note": "E4", "beats": 1, "bows": "D", "tieNext": true },
+    { "note": "E4", "beats": 1, "bows": "U" },
+    { "note": "F4", "beats": 1, "type": "rest" }
   ]
 }
 ```

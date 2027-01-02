@@ -235,10 +235,6 @@ const PlayAlongModal = ({
     }
   }, [isOpen, engine]);
 
-  const clefMeta = CLEF_CONFIGS[song.clef] || CLEF_CONFIGS.treble;
-  const lineSpacing = 14;
-  const stepHeight = lineSpacing / 2;
-  const topY = 54;
   const startX = 116;
   const beatWidth = 42;
 
@@ -394,13 +390,11 @@ const PlayAlongModal = ({
         {/* Stacked Systems */}
         <div className="space-y-3">
           {systems.map((sys) => {
-            const systemBeats = sys.barCount * beatsPerBar;
-            const svgWidth = Math.max(640, startX + systemBeats * beatWidth + 32);
-            const isActiveSystem = sys.sysIdx === activeSystemIndex;
             return (
                 <VexFlowSystem
                         key={sys.sysIdx}
                         system={sys}
+                        keySignature={song.keySignature || 'C'}
                         clef={song.clef || 'treble'}
                         beatsPerBar={beatsPerBar}
                         namingSystem={namingSystem}

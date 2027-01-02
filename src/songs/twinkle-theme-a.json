@@ -8,19 +8,19 @@
   "beatsPerBar": 4,
   "defaultBpm": 72,
   "events": [
-    { "id": "n1", "noteId": "G4", "beats": 1, "bowing": "D" },
-    { "id": "n2", "noteId": "G4", "beats": 1, "bowing": "U" },
-    { "id": "n3", "noteId": "D5", "beats": 1, "bowing": "D" },
-    { "id": "n4", "noteId": "D5", "beats": 1, "bowing": "U" },
-    { "id": "n5", "noteId": "E5", "beats": 1, "bowing": "D" },
-    { "id": "n6", "noteId": "E5", "beats": 1, "bowing": "U" },
-    { "id": "n7", "noteId": "D5", "beats": 2, "bowing": "D" },
-    { "id": "n8", "noteId": "C5", "beats": 1, "bowing": "D" },
-    { "id": "n9", "noteId": "C5", "beats": 1, "bowing": "U" },
-    { "id": "n10", "noteId": "B4", "beats": 1, "bowing": "D" },
-    { "id": "n11", "noteId": "B4", "beats": 1, "bowing": "U" },
-    { "id": "n12", "noteId": "A4", "beats": 1, "bowing": "D" },
-    { "id": "n13", "noteId": "A4", "beats": 1, "bowing": "U" },
-    { "id": "n14", "noteId": "G4", "beats": 2, "bowing": "D" }
+    { "note": "G4", "beats": 1, "bows": "D" },
+    { "note": "G4", "beats": 1, "bows": "U" },
+    { "note": "D5", "beats": 1, "bows": "D" },
+    { "note": "D5", "beats": 1, "bows": "U" },
+    { "note": "E5", "beats": 1, "bows": "D" },
+    { "note": "E5", "beats": 1, "bows": "U" },
+    { "note": "D5", "beats": 2, "bows": "D" },
+    { "note": "C5", "beats": 1, "bows": "D" },
+    { "note": "C5", "beats": 1, "bows": "U" },
+    { "note": "B4", "beats": 1, "bows": "D" },
+    { "note": "B4", "beats": 1, "bows": "U" },
+    { "note": "A4", "beats": 1, "bows": "D" },
+    { "note": "A4", "beats": 1, "bows": "U" },
+    { "note": "G4", "beats": 2, "bows": "D" }
   ]
 }

@@ -158,35 +158,6 @@ export const computeAccuracy = (stats) =>
  * Expand song events with note metadata and cumulative beat spans.
 */
 
-// export const buildSongTimeline = (song) => {
-//   if (!song?.events?.length) return { items: [], totalBeats: 0 };
-
-//   let cursor = 0;
-//   const items = song.events.map((ev, index) => {
-//     const noteObj =
-//       ALL_NATURAL_NOTES.find((n) => n.id === ev.noteId) || ALL_NATURAL_NOTES[14];
-//     const startBeat = cursor;
-//     const beats = Number(ev.beats) || 1;
-//     const endBeat = startBeat + beats;
-//     cursor = endBeat;
-
-//     return {
-//       ...ev,
-//       index,
-//       beats,
-//       startBeat,
-//       endBeat,
-//       letter: noteObj.letter,
-//       accidental: ev.accidental ?? noteObj.accidental ?? '',
-//       octave: noteObj.octave,
-//       diatonicIndex: noteObj.diatonicIndex,
-//       midi: noteObj.midi
-//     };
-//   });
-
-//   return { items, totalBeats: cursor };
-// };
-
 const beatsToVexDuration = (beats, isRest = false) => {
   const suffix = isRest ? 'r' : '';
   if (beats >= 4) return `w${suffix}`;
@@ -202,7 +173,7 @@ export const buildSongTimeline = (song) => {
   const items = song.events.map((ev, index) => {
     const isRest = ev.type === 'rest' || ev.rest === true;
     const noteObj =
-      ALL_NATURAL_NOTES.find((n) => n.id === ev.noteId) || ALL_NATURAL_NOTES[14];
+      ALL_NATURAL_NOTES.find((n) => n.id === ev.note) || ALL_NATURAL_NOTES[14];
     const startBeat = cursor;
     const beats = Number(ev.beats) || 1;
     const endBeat = startBeat + beats;

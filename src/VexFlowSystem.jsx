@@ -65,6 +65,7 @@ const VexFlowSystem = ({
   activeIndex = -1,
   isActiveSystem = false,
   theme = 'light',
+  keySignature = 'C',
   systemRef
 }) => {
   const hostRef = useRef(null);
@@ -126,8 +127,11 @@ const VexFlowSystem = ({
 
     const stave = new Stave(staveX, isCompact ? 38 : 44, staveWidth);
     stave.addClef(clef);
+    if (keySignature && keySignature !== 'C') {
+    stave.addKeySignature(keySignature);
+    }
     if (system.startBar === 0) {
-      stave.addTimeSignature(`${beatsPerBar}/4`);
+    stave.addTimeSignature(`${beatsPerBar}/4`);
     }
     stave.setContext(context).draw();
 
@@ -152,8 +156,8 @@ const VexFlowSystem = ({
           note.addModifier(new Accidental(ev.accidental), 0);
         }
 
-        if (!ev.isRest && (ev.bowing === 'D' || ev.bowing === 'U')) {
-          const code = ev.bowing === 'D' ? 'a,' : 'am';
+        if (!ev.isRest && (ev.bows === 'D' || ev.bows === 'U')) {
+          const code = ev.bows === 'D' ? 'a,' : 'am';
           note.addModifier(new Articulation(code).setPosition(3), 0);
         }
 
@@ -258,7 +262,16 @@ const VexFlowSystem = ({
     }
 
     applyActiveNoteColors(host, activeIndex, inkColor);
-  }, [system, clef, beatsPerBar, containerWidth, inkColor]);
+
+    try {
+        if (keySignature && keySignature !== 'C') {
+            stave.addKeySignature(keySignature);
+        }
+        } catch (err) {
+        console.warn('Unsupported keySignature:', keySignature, err);
+        }
+
+  }, [system, clef, beatsPerBar, containerWidth, inkColor, keySignature]);
 
   useEffect(() => {
     applyActiveNoteColors(hostRef.current, activeIndex, inkColor);

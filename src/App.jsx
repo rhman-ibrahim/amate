@@ -452,7 +452,7 @@ export default function App() {
     {
       id: 'play-along',
       title: 'Play-Along Studio',
-      description: 'Metronome-synced score playback with live note highlighting, bowing marks, and tempo scaling.',
+      description: 'Metronome-synced score playback with live note highlighting, bows marks, and tempo scaling.',
       meta: `${PLAY_ALONG_SONGS.length} ${PLAY_ALONG_SONGS.length === 1 ? 'Piece' : 'Pieces'} • ${PLAY_ALONG_SONGS[0].defaultBpm} BPM`,
       icon: PlayCircle,
       accent: 'from-violet-600 to-fuchsia-700'
