@@ -624,6 +624,7 @@ export default function App() {
 
       {/* Modal 5: Play-Along Studio */}
       <PlayAlongModal
+        theme={theme}
         isOpen={activeModal === 'play-along'}
         onClose={() => setActiveModal(null)}
         audioEnabled={audioEnabled}
