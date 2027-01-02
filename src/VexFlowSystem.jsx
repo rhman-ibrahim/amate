@@ -156,7 +156,8 @@ const VexFlowSystem = ({
     const events = system.notes || [];
     const noteCount = events.length;
     const accidentalCount = events.filter((n) => Boolean(getEventAccidental(n))).length;
-    const keyGlyphCount = KEY_ACCIDENTAL_COUNTS[keySignature] ?? (keySignature && keySignature !== 'C' ? 2 : 0);
+    const keyGlyphCount =
+      KEY_ACCIDENTAL_COUNTS[keySignature] ?? (keySignature && keySignature !== 'C' ? 2 : 0);
 
     const perNoteSpacing = isCompact ? 30 : 46;
     const accidentalSpacing = isCompact ? 12 : 20;
@@ -201,31 +202,31 @@ const VexFlowSystem = ({
 
     if (events.length > 0) {
       const staveNotes = events.map((ev) => {
-  const key = parseEventPitch(ev, clef);
-  const note = new StaveNote({
-    keys: [key],
-    duration: ev.vfDuration,
-    clef
-  });
+        const key = parseEventPitch(ev, clef);
+        const note = new StaveNote({
+          keys: [key],
+          duration: ev.vfDuration,
+          clef
+        });
 
-  const accidental = getEventAccidental(ev);
-  if (accidental) {
-    note.addModifier(new Accidental(accidental), 0);
-  }
+        const accidental = getEventAccidental(ev);
+        if (accidental) {
+          note.addModifier(new Accidental(accidental), 0);
+        }
 
-  const bow = ev.bows ?? ev.bowing;
-  if (!ev.isRest && (bow === 'D' || bow === 'U')) {
-    const code = bow === 'D' ? 'a,' : 'am';
-    note.addModifier(new Articulation(code).setPosition(3), 0);
-  }
+        const bow = ev.bows ?? ev.bowing;
+        if (!ev.isRest && (bow === 'D' || bow === 'U')) {
+          const code = bow === 'D' ? 'am' : 'a|';
+          note.addModifier(new Articulation(code).setPosition(3), 0);
+        }
 
-  if (!ev.isRest && ev.staccato) {
-    note.addModifier(new Articulation('a.').setPosition(3), 0);
-  }
+        if (!ev.isRest && ev.staccato) {
+          note.addModifier(new Articulation('a.').setPosition(3), 0);
+        }
 
-  vfNoteMap.set(ev.index, { ev, note });
-  return note;
-});
+        vfNoteMap.set(ev.index, { ev, note });
+        return note;
+      });
 
       const voice = new Voice({ num_beats: beatsPerBar, beat_value: 4 }).setStrict(false);
       voice.addTickables(staveNotes);
@@ -242,8 +243,6 @@ const VexFlowSystem = ({
         if (!beamGroups.has(beatBucket)) beamGroups.set(beatBucket, []);
         beamGroups.get(beatBucket).push(note);
       });
-
-      
 
       const beams = [];
       beamGroups.forEach((group) => {
