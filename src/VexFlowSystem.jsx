@@ -14,6 +14,60 @@ import {
 
 const ACTIVE_COLOR = '#f59e0b'; // amber-500
 
+const KEY_ACCIDENTAL_COUNTS = {
+  C: 0,
+  Am: 0,
+  G: 1,
+  Em: 1,
+  F: 1,
+  Dm: 1,
+  D: 2,
+  Bm: 2,
+  Bb: 2,
+  Gm: 2,
+  A: 3,
+  'F#m': 3,
+  Eb: 3,
+  Cm: 3,
+  E: 4,
+  'C#m': 4,
+  Ab: 4,
+  Fm: 4,
+  B: 5,
+  'G#m': 5,
+  Db: 5,
+  Bbm: 5,
+  'F#': 6,
+  'D#m': 6,
+  Gb: 6,
+  Ebm: 6,
+  'C#': 7,
+  'A#m': 7,
+  Cb: 7,
+  Abm: 7
+};
+
+const parseEventPitch = (ev, clef) => {
+  if (ev.isRest) {
+    return clef === 'bass' ? 'D/3' : 'B/4';
+  }
+  if (ev.letter && ev.octave !== undefined) {
+    return `${ev.letter.toLowerCase()}/${ev.octave}`;
+  }
+  const match = String(ev.note || 'C4').match(/^([A-Ga-g])([#b]?)(-?\d+)$/);
+  if (!match) return 'C/4';
+  return `${match[1].toLowerCase()}/${match[3]}`;
+};
+
+const getEventAccidental = (ev) => {
+  if (ev.isRest) return null;
+  if (ev.accidental === '#' || ev.accidental === 'b' || ev.accidental === 'n') {
+    return ev.accidental;
+  }
+  const match = String(ev.note || '').match(/^[A-Ga-g]([#b])(?:-?\d+)$/);
+  return match ? match[1] : null;
+};
+
 const setElementPalette = (el, color) => {
   if (!el) return;
   const tag = el.tagName?.toLowerCase();
@@ -61,11 +115,11 @@ const applyActiveNoteColors = (container, activeIndex, inkColor) => {
 const VexFlowSystem = ({
   system,
   clef = 'treble',
+  keySignature = 'C',
   beatsPerBar = 4,
   activeIndex = -1,
   isActiveSystem = false,
   theme = 'light',
-  keySignature = 'C',
   systemRef
 }) => {
   const hostRef = useRef(null);
@@ -101,11 +155,13 @@ const VexFlowSystem = ({
     const isCompact = containerWidth < 720;
     const events = system.notes || [];
     const noteCount = events.length;
-    const accidentalCount = events.filter((n) => !n.isRest && n.accidental).length;
+    const accidentalCount = events.filter((n) => Boolean(getEventAccidental(n))).length;
+    const keyGlyphCount = KEY_ACCIDENTAL_COUNTS[keySignature] ?? (keySignature && keySignature !== 'C' ? 2 : 0);
 
     const perNoteSpacing = isCompact ? 30 : 46;
     const accidentalSpacing = isCompact ? 12 : 20;
-    const baseMinWidth = isCompact ? 220 : 280;
+    const keySigExtra = keyGlyphCount * (isCompact ? 9 : 13);
+    const baseMinWidth = (isCompact ? 220 : 280) + keySigExtra;
     const minDensityWidth =
       baseMinWidth + noteCount * perNoteSpacing + accidentalCount * accidentalSpacing;
 
@@ -116,8 +172,9 @@ const VexFlowSystem = ({
 
     const staveX = isCompact ? 6 : 12;
     const staveWidth = Math.max(200, width - staveX * 2);
-    const reservedLeft =
+    const baseReservedLeft =
       system.startBar === 0 ? (isCompact ? 82 : 112) : isCompact ? 46 : 66;
+    const reservedLeft = baseReservedLeft + keySigExtra;
     const rightPad = isCompact ? 12 : 28;
     const formatWidth = Math.max(100, staveWidth - reservedLeft - rightPad);
 
@@ -128,10 +185,14 @@ const VexFlowSystem = ({
     const stave = new Stave(staveX, isCompact ? 38 : 44, staveWidth);
     stave.addClef(clef);
     if (keySignature && keySignature !== 'C') {
-    stave.addKeySignature(keySignature);
+      try {
+        stave.addKeySignature(keySignature);
+      } catch (err) {
+        console.warn('Unsupported keySignature:', keySignature, err);
+      }
     }
     if (system.startBar === 0) {
-    stave.addTimeSignature(`${beatsPerBar}/4`);
+      stave.addTimeSignature(`${beatsPerBar}/4`);
     }
     stave.setContext(context).draw();
 
@@ -140,38 +201,56 @@ const VexFlowSystem = ({
 
     if (events.length > 0) {
       const staveNotes = events.map((ev) => {
-        const key = ev.isRest
-          ? clef === 'bass'
-            ? 'D/3'
-            : 'B/4'
-          : `${ev.letter.toLowerCase()}/${ev.octave}`;
+  const key = parseEventPitch(ev, clef);
+  const note = new StaveNote({
+    keys: [key],
+    duration: ev.vfDuration,
+    clef
+  });
 
-        const note = new StaveNote({
-          keys: [key],
-          duration: ev.vfDuration,
-          clef
-        });
+  const accidental = getEventAccidental(ev);
+  if (accidental) {
+    note.addModifier(new Accidental(accidental), 0);
+  }
 
-        if (!ev.isRest && (ev.accidental === '#' || ev.accidental === 'b')) {
-          note.addModifier(new Accidental(ev.accidental), 0);
-        }
+  const bow = ev.bows ?? ev.bowing;
+  if (!ev.isRest && (bow === 'D' || bow === 'U')) {
+    const code = bow === 'D' ? 'a,' : 'am';
+    note.addModifier(new Articulation(code).setPosition(3), 0);
+  }
 
-        if (!ev.isRest && (ev.bows === 'D' || ev.bows === 'U')) {
-          const code = ev.bows === 'D' ? 'a,' : 'am';
-          note.addModifier(new Articulation(code).setPosition(3), 0);
-        }
+  if (!ev.isRest && ev.staccato) {
+    note.addModifier(new Articulation('a.').setPosition(3), 0);
+  }
 
-        vfNoteMap.set(ev.index, { ev, note });
-        return note;
-      });
+  vfNoteMap.set(ev.index, { ev, note });
+  return note;
+});
 
       const voice = new Voice({ num_beats: beatsPerBar, beat_value: 4 }).setStrict(false);
       voice.addTickables(staveNotes);
 
       new Formatter().joinVoices([voice]).format([voice], formatWidth);
 
-      const beamables = staveNotes.filter((n) => n.getDuration() === '8');
-      const beams = beamables.length >= 2 ? Beam.generateBeams(beamables) : [];
+      // Group consecutive 8th and 16th notes per beat so 4 sixteenths share double beams
+      const beamGroups = new Map();
+      events.forEach((ev, i) => {
+        const note = staveNotes[i];
+        const dur = note.getDuration();
+        if (ev.isRest || (dur !== '8' && dur !== '16')) return;
+        const beatBucket = Math.floor((ev.relStartBeat ?? 0) + 1e-6);
+        if (!beamGroups.has(beatBucket)) beamGroups.set(beatBucket, []);
+        beamGroups.get(beatBucket).push(note);
+      });
+
+      
+
+      const beams = [];
+      beamGroups.forEach((group) => {
+        if (group.length >= 2) {
+          beams.push(...Beam.generateBeams(group));
+        }
+      });
 
       voice.draw(context, stave);
       beams.forEach((beam) => beam.setContext(context).draw());
@@ -262,16 +341,7 @@ const VexFlowSystem = ({
     }
 
     applyActiveNoteColors(host, activeIndex, inkColor);
-
-    try {
-        if (keySignature && keySignature !== 'C') {
-            stave.addKeySignature(keySignature);
-        }
-        } catch (err) {
-        console.warn('Unsupported keySignature:', keySignature, err);
-        }
-
-  }, [system, clef, beatsPerBar, containerWidth, inkColor, keySignature]);
+  }, [system, clef, keySignature, beatsPerBar, containerWidth, inkColor]);
 
   useEffect(() => {
     applyActiveNoteColors(hostRef.current, activeIndex, inkColor);
