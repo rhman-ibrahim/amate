@@ -8,6 +8,7 @@ import {
   Formatter,
   Accidental,
   Articulation,
+  Annotation,
   Curve,
   Beam,
   Dot
@@ -113,6 +114,26 @@ const applyActiveNoteColors = (container, activeIndex, inkColor) => {
   });
 };
 
+const drawHairpin = (ctx, x1, x2, y, direction = 'decrescendo', strokeColor = '#0f172a') => {
+  ctx.save();
+  ctx.beginPath();
+  if (typeof ctx.setStrokeStyle === 'function') {
+    ctx.setStrokeStyle(strokeColor);
+  }
+  ctx.lineWidth = 1.4;
+  if (direction === 'crescendo') {
+    ctx.moveTo(x2, y - 6);
+    ctx.lineTo(x1, y);
+    ctx.lineTo(x2, y + 6);
+  } else {
+    ctx.moveTo(x1, y - 6);
+    ctx.lineTo(x2, y);
+    ctx.lineTo(x1, y + 6);
+  }
+  ctx.stroke();
+  ctx.restore();
+};
+
 const VexFlowSystem = ({
   system,
   clef = 'treble',
@@ -170,7 +191,8 @@ const VexFlowSystem = ({
     const cardInnerWidth = Math.max(240, containerWidth - (isCompact ? 8 : 24));
     const shouldScroll = minDensityWidth > cardInnerWidth;
     const width = shouldScroll ? minDensityWidth : cardInnerWidth;
-    const height = isCompact ? 168 : 184;
+    const hasDynamicsOrHairpins = events.some((ev) => Boolean(ev.dynamics || ev.hairpin));
+    const height = (isCompact ? 168 : 184) + (hasDynamicsOrHairpins ? 24 : 0);
 
     const staveX = isCompact ? 6 : 12;
     const staveWidth = Math.max(200, width - staveX * 2);
@@ -184,7 +206,8 @@ const VexFlowSystem = ({
     renderer.resize(width, height);
     const context = renderer.getContext();
 
-    const stave = new Stave(staveX, isCompact ? 38 : 44, staveWidth);
+    const staveY = isCompact ? 34 : 40;
+    const stave = new Stave(staveX, staveY, staveWidth);
     stave.addClef(clef);
     if (keySignature && keySignature !== 'C') {
       try {
@@ -211,7 +234,7 @@ const VexFlowSystem = ({
         });
 
         if (ev.isDotted || String(ev.vfDuration || '').includes('d')) {
-            Dot.buildAndAttach([note], { all: true });
+          Dot.buildAndAttach([note], { all: true });
         }
 
         const accidental = getEventAccidental(ev);
@@ -221,12 +244,19 @@ const VexFlowSystem = ({
 
         const bow = ev.bows ?? ev.bowing;
         if (!ev.isRest && (bow === 'D' || bow === 'U')) {
-          const code = bow === 'D' ? 'am' : 'a|';
+          const code = bow === 'D' ? 'a|' : 'av';
           note.addModifier(new Articulation(code).setPosition(3), 0);
         }
 
         if (!ev.isRest && ev.staccato) {
           note.addModifier(new Articulation('a.').setPosition(3), 0);
+        }
+
+        if (!ev.isRest && ev.dynamics) {
+          const dyn = new Annotation(ev.dynamics)
+            .setFont('Times', 13, 'italic bold')
+            .setVerticalJustification(Annotation.VerticalJustify.BOTTOM);
+          note.addModifier(dyn, 0);
         }
 
         vfNoteMap.set(ev.index, { ev, note });
@@ -240,14 +270,14 @@ const VexFlowSystem = ({
 
       // Group consecutive 8th and 16th notes per beat so 4 sixteenths share double beams
       const beamGroups = new Map();
-        events.forEach((ev, i) => {
+      events.forEach((ev, i) => {
         const note = staveNotes[i];
         const baseDur = note.getDuration().replace(/d$/, '');
         if (ev.isRest || (baseDur !== '8' && baseDur !== '16')) return;
         const beatBucket = Math.floor((ev.relStartBeat ?? 0) + 1e-6);
         if (!beamGroups.has(beatBucket)) beamGroups.set(beatBucket, []);
         beamGroups.get(beatBucket).push(note);
-        });
+      });
 
       const beams = [];
       beamGroups.forEach((group) => {
@@ -258,6 +288,18 @@ const VexFlowSystem = ({
 
       voice.draw(context, stave);
       beams.forEach((beam) => beam.setContext(context).draw());
+
+      events.forEach((ev, i) => {
+        if (!ev.hairpin) return;
+        const note = staveNotes[i];
+        const nextNote = staveNotes[i + 1];
+        const x1 = note.getAbsoluteX() + 14;
+        const x2 = nextNote
+          ? Math.max(x1 + 28, nextNote.getAbsoluteX() - 6)
+          : stave.getX() + stave.getWidth() - 12;
+        const y = stave.getYForLine(4) + 34;
+        drawHairpin(context, x1, x2, y, ev.hairpin, inkColor);
+      });
 
       events.forEach((ev, i) => {
         const el = staveNotes[i]?.getSVGElement?.();
