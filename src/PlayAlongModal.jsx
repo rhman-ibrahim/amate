@@ -392,12 +392,11 @@ const PlayAlongModal = ({
         </div>
 
         {/* Stacked Systems */}
-        <div className="max-h-[58vh] overflow-y-auto space-y-3 pr-1">
+        <div className="space-y-3">
           {systems.map((sys) => {
             const systemBeats = sys.barCount * beatsPerBar;
             const svgWidth = Math.max(640, startX + systemBeats * beatWidth + 32);
             const isActiveSystem = sys.sysIdx === activeSystemIndex;
-
             return (
                 <VexFlowSystem
                         key={sys.sysIdx}
