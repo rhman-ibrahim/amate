@@ -1,23 +1,26 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Play, Square, RotateCcw, Volume2, VolumeX, Repeat } from 'lucide-react';
 import FeatureModal from './FeatureModal';
-import { CLEF_CONFIGS } from './config';
-import { buildSongTimeline, formatNoteLabel } from './helper';
+import { buildSongTimeline } from './helper';
 import { PLAY_ALONG_SONGS } from './songs/index.js';
 import { useMetronomeEngine } from './useMetronomeEngine';
 import VexFlowSystem from './VexFlowSystem';
 
 const TEMPO_SCALES = [0.6, 0.75, 0.9, 1];
 const BARS_PER_SYSTEM = 1;
+const BEAT_EPS = 1e-6;
+
+const findNoteIndexAtBeat = (items, beat) =>
+  items.findIndex((n) => beat + BEAT_EPS >= n.startBeat && beat + BEAT_EPS < n.endBeat);
 
 const PlayAlongModal = ({
-    theme,
+  theme,
   isOpen,
   onClose,
   audioEnabled = true,
   namingSystem = 'solfege'
 }) => {
-  const [selectedSongId, setSelectedSongId] = useState(PLAY_ALONG_SONGS[0].id);
+  const [selectedSongId, setSelectedSongId] = useState(PLAY_ALONG_SONGS[0]?.id || '');
   const [tempoScale, setTempoScale] = useState(1);
   const [countInBars, setCountInBars] = useState(1);
   const [loopSong, setLoopSong] = useState(true);
@@ -32,7 +35,7 @@ const PlayAlongModal = ({
 
   const { items, totalBeats } = useMemo(() => buildSongTimeline(song), [song]);
 
-  const beatsPerBar = song.beatsPerBar || 4;
+  const beatsPerBar = song?.beatsPerBar || 4;
   const beatsPerSystem = beatsPerBar * BARS_PER_SYSTEM;
   const totalBars = Math.max(1, Math.ceil(totalBeats / beatsPerBar));
   const totalSystems = Math.max(1, Math.ceil(totalBars / BARS_PER_SYSTEM));
@@ -104,18 +107,18 @@ const PlayAlongModal = ({
     onBeat: ({ songBeat, isCountIn }) => {
       if (isCountIn) {
         setActiveBeatPos(null);
-        setStatusLabel(`Count-in (${Math.abs(songBeat)})`);
+        setStatusLabel(`Count-in (${Math.ceil(Math.abs(songBeat))})`);
         return;
       }
 
-      if (songBeat >= totalBeats) {
+      if (songBeat >= totalBeats - BEAT_EPS) {
         if (loopSong) {
           beatCursorRef.current = 0;
           lastTriggeredIndexRef.current = -1;
           lastScrolledSystemRef.current = -1;
           engine.start({
             owner: 'playalong',
-            bpm: Math.round(song.defaultBpm * tempoScale),
+            bpm: Math.round((song?.defaultBpm || 80) * tempoScale),
             beatsPerBar,
             accentFirst: true,
             soundEnabled: true,
@@ -132,28 +135,26 @@ const PlayAlongModal = ({
 
       beatCursorRef.current = songBeat;
       setActiveBeatPos(songBeat);
-      const currentBar = Math.floor(songBeat / beatsPerBar) + 1;
+      const currentBar = Math.floor(songBeat / beatsPerBar + BEAT_EPS) + 1;
       setStatusLabel(`Bar ${currentBar}/${totalBars}`);
 
-      const currentIdx = items.findIndex(
-        (n) => songBeat >= n.startBeat && songBeat < n.endBeat
-      );
+      const currentIdx = findNoteIndexAtBeat(items, songBeat);
       if (currentIdx !== -1 && currentIdx !== lastTriggeredIndexRef.current) {
         lastTriggeredIndexRef.current = currentIdx;
         const note = items[currentIdx];
-        const secPerBeat = 60 / Math.max(30, song.defaultBpm * tempoScale);
-        playNoteTone(note.midi, note.beats * secPerBeat * 0.85);
+        if (!note.isRest) {
+          const secPerBeat = 60 / Math.max(30, (song?.defaultBpm || 80) * tempoScale);
+          playNoteTone(note.midi, note.beats * secPerBeat * 0.85);
+        }
       }
     }
   });
 
   const activeIndex =
-    activeBeatPos === null
-      ? -1
-      : items.findIndex((n) => activeBeatPos >= n.startBeat && activeBeatPos < n.endBeat);
+    activeBeatPos === null ? -1 : findNoteIndexAtBeat(items, activeBeatPos);
 
   const activeSystemIndex =
-    activeBeatPos === null ? -1 : Math.floor(activeBeatPos / beatsPerSystem);
+    activeBeatPos === null ? -1 : Math.floor(activeBeatPos / beatsPerSystem + BEAT_EPS);
 
   useEffect(() => {
     if (!engine.isPlaying || activeSystemIndex < 0) return;
@@ -170,7 +171,7 @@ const PlayAlongModal = ({
     lastScrolledSystemRef.current = -1;
     engine.start({
       owner: 'playalong',
-      bpm: Math.round(song.defaultBpm * tempoScale),
+      bpm: Math.round((song?.defaultBpm || 80) * tempoScale),
       beatsPerBar,
       accentFirst: true,
       soundEnabled: true,
@@ -190,7 +191,7 @@ const PlayAlongModal = ({
     if (engine.isPlaying) {
       engine.start({
         owner: 'playalong',
-        bpm: Math.round(song.defaultBpm * tempoScale),
+        bpm: Math.round((song?.defaultBpm || 80) * tempoScale),
         beatsPerBar,
         accentFirst: true,
         soundEnabled: true,
@@ -208,7 +209,7 @@ const PlayAlongModal = ({
     setStatusLabel('Ready');
     engine.start({
       owner: 'playalong',
-      bpm: Math.round(song.defaultBpm * tempoScale),
+      bpm: Math.round((song?.defaultBpm || 80) * tempoScale),
       beatsPerBar,
       accentFirst: true,
       soundEnabled: true,
@@ -235,15 +236,14 @@ const PlayAlongModal = ({
     }
   }, [isOpen, engine]);
 
-  const startX = 116;
-  const beatWidth = 42;
+  const effectiveBpm = Math.round((song?.defaultBpm || 80) * tempoScale);
 
   return (
     <FeatureModal
       isOpen={isOpen}
       onClose={handleClose}
       title="Play-Along Studio"
-      subtitle={`${song.title} • ${song.book}`}
+      subtitle={`${song?.title || 'Untitled'} • ${song?.book || ''}`}
       maxWidth="max-w-5xl"
     >
       <div className="space-y-4">
@@ -275,7 +275,7 @@ const PlayAlongModal = ({
                   type="button"
                   onClick={() => {
                     setTempoScale(scale);
-                    engine.updateConfig({ bpm: Math.round(song.defaultBpm * scale) });
+                    engine.updateConfig({ bpm: Math.round((song?.defaultBpm || 80) * scale) });
                   }}
                   className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
                     tempoScale === scale
@@ -329,7 +329,7 @@ const PlayAlongModal = ({
 
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 px-2">
-              {Math.round(song.defaultBpm * tempoScale)} BPM • {statusLabel}
+              {effectiveBpm} BPM • {statusLabel}
             </span>
             {!engine.isPlaying ? (
               <button
@@ -368,7 +368,7 @@ const PlayAlongModal = ({
           </span>
           {Array.from({ length: totalBars }, (_, barIdx) => {
             const currentBarIdx =
-              activeBeatPos === null ? -1 : Math.floor(activeBeatPos / beatsPerBar);
+              activeBeatPos === null ? -1 : Math.floor(activeBeatPos / beatsPerBar + BEAT_EPS);
             const isCurrent = barIdx === currentBarIdx;
             return (
               <button
@@ -389,30 +389,28 @@ const PlayAlongModal = ({
 
         {/* Stacked Systems */}
         <div className="space-y-3">
-          {systems.map((sys) => {
-            return (
-                <VexFlowSystem
-                        key={sys.sysIdx}
-                        system={sys}
-                        keySignature={song.keySignature || 'C'}
-                        clef={song.clef || 'treble'}
-                        beatsPerBar={beatsPerBar}
-                        namingSystem={namingSystem}
-                        activeIndex={activeIndex}
-                        isActiveSystem={sys.sysIdx === activeSystemIndex}
-                        theme={theme}
-                        systemRef={{
-                            set current(el) {
-                            systemRefs.current[sys.sysIdx] = el;
-                            }
-                        }}
-                    />
-            );
-          })}
+          {systems.map((sys) => (
+            <VexFlowSystem
+              key={sys.sysIdx}
+              system={sys}
+              keySignature={song?.keySignature || 'C'}
+              clef={song?.clef || 'treble'}
+              beatsPerBar={beatsPerBar}
+              namingSystem={namingSystem}
+              activeIndex={activeIndex}
+              isActiveSystem={sys.sysIdx === activeSystemIndex}
+              theme={theme}
+              systemRef={{
+                set current(el) {
+                  systemRefs.current[sys.sysIdx] = el;
+                }
+              }}
+            />
+          ))}
         </div>
 
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          {song.sourceNote}
+          {song?.sourceNote}
         </p>
       </div>
     </FeatureModal>
