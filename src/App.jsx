@@ -4,12 +4,15 @@ import {
   Timer,
   BarChart3,
   Sliders,
-  ArrowUpRight
+  ArrowUpRight,
+  PlayCircle
 } from 'lucide-react';
 import { CLEF_CONFIGS, NATURAL_LETTERS, SPRINT_DURATION, MODES } from './config';
 import { buildActivePool, pickNextNote, evaluateAnswer, computeAccuracy, formatNoteLabel } from './helper';
+import { PLAY_ALONG_SONGS } from './songs';
 import FeatureModal from './FeatureModal';
 import MetronomeModal from './Metronome';
+import PlayAlongModal from './PlayAlongModal';
 import StaffDisplay from './StaffDisplay';
 import InputControls from './InputControls';
 import StatsDashboard from './StatsDashboard';
@@ -39,7 +42,7 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  // Single modal controller: 'studio' | 'metronome' | 'stats' | 'settings' | null
+  // Single modal controller: 'studio' | 'play-along' | 'metronome' | 'stats' | 'settings' | null
   const [activeModal, setActiveModal] = useState(null);
 
   // Configuration State
@@ -447,6 +450,14 @@ export default function App() {
       accent: 'from-indigo-600 to-violet-700'
     },
     {
+      id: 'play-along',
+      title: 'Play-Along Studio',
+      description: 'Metronome-synced score playback with live note highlighting, bowing marks, and tempo scaling.',
+      meta: `${PLAY_ALONG_SONGS.length} ${PLAY_ALONG_SONGS.length === 1 ? 'Piece' : 'Pieces'} • ${PLAY_ALONG_SONGS[0].defaultBpm} BPM`,
+      icon: PlayCircle,
+      accent: 'from-violet-600 to-fuchsia-700'
+    },
+    {
       id: 'metronome',
       title: 'Metronome',
       description: 'Tempo trainer with time signatures and downbeat accent (stops on close).',
@@ -610,6 +621,14 @@ export default function App() {
           onResetStats={handleResetStats}
         />
       </FeatureModal>
+
+      {/* Modal 5: Play-Along Studio */}
+      <PlayAlongModal
+        isOpen={activeModal === 'play-along'}
+        onClose={() => setActiveModal(null)}
+        audioEnabled={audioEnabled}
+        namingSystem={namingSystem}
+      />
     </div>
   );
 }
