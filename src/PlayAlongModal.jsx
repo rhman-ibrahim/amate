@@ -5,11 +5,13 @@ import { CLEF_CONFIGS } from './config';
 import { buildSongTimeline, formatNoteLabel } from './helper';
 import { PLAY_ALONG_SONGS } from './songs/index.js';
 import { useMetronomeEngine } from './useMetronomeEngine';
+import VexFlowSystem from './VexFlowSystem';
 
 const TEMPO_SCALES = [0.6, 0.75, 0.9, 1];
-const BARS_PER_SYSTEM = 4;
+const BARS_PER_SYSTEM = 1;
 
 const PlayAlongModal = ({
+    theme,
   isOpen,
   onClose,
   audioEnabled = true,
@@ -397,154 +399,21 @@ const PlayAlongModal = ({
             const isActiveSystem = sys.sysIdx === activeSystemIndex;
 
             return (
-              <div
-                key={sys.sysIdx}
-                ref={(el) => {
-                  systemRefs.current[sys.sysIdx] = el;
-                }}
-                className={`bg-white dark:bg-slate-900 rounded-3xl border p-3 overflow-x-auto transition-colors ${
-                  isActiveSystem
-                    ? 'border-amber-400/80 dark:border-amber-500/70'
-                    : 'border-slate-200 dark:border-slate-800'
-                }`}
-              >
-                <svg
-                  width={svgWidth}
-                  height={176}
-                  viewBox={`0 0 ${svgWidth} 176`}
-                  className="select-none"
-                >
-                  {/* System bar number */}
-                  <text
-                    x={24}
-                    y={24}
-                    fontSize="11"
-                    fontWeight="700"
-                    className="fill-slate-400 dark:fill-slate-500"
-                  >
-                    m.{sys.startBar + 1}
-                  </text>
-
-                  {/* Left barline + 5 staff lines */}
-                  <line
-                    x1={62}
-                    y1={topY}
-                    x2={62}
-                    y2={topY + 4 * lineSpacing}
-                    className="stroke-slate-900 dark:stroke-slate-100"
-                    strokeWidth="2.2"
-                  />
-                  {[0, 1, 2, 3, 4].map((i) => {
-                    const y = topY + i * lineSpacing;
-                    return (
-                      <line
-                        key={i}
-                        x1={62}
-                        y1={y}
-                        x2={svgWidth - 20}
-                        y2={y}
-                        className="stroke-slate-700 dark:stroke-slate-300"
-                        strokeWidth="1.5"
-                      />
-                    );
-                  })}
-                  <text
-                    x={72}
-                    y={topY + 54}
-                    fontSize="78"
-                    fontFamily="serif"
-                    className="fill-slate-900 dark:fill-slate-100"
-                  >
-                    {clefMeta.symbol}
-                  </text>
-
-                  {/* Measure barlines inside system */}
-                  {Array.from({ length: sys.barCount + 1 }, (_, bIdx) => {
-                    const bx =
-                      bIdx === sys.barCount
-                        ? svgWidth - 20
-                        : startX + bIdx * beatsPerBar * beatWidth - 16;
-                    return (
-                      <line
-                        key={`bar-${sys.sysIdx}-${bIdx}`}
-                        x1={bx}
-                        y1={topY}
-                        x2={bx}
-                        y2={topY + 4 * lineSpacing}
-                        className="stroke-slate-400 dark:stroke-slate-600"
-                        strokeWidth={bIdx === sys.barCount ? '2' : '1.2'}
-                      />
-                    );
-                  })}
-
-                  {/* Notes (color-only active state) */}
-                  {sys.notes.map((note) => {
-                    const isActive = note.index === activeIndex;
-                    const noteX =
-                      startX + note.relStartBeat * beatWidth + (note.beats * beatWidth) / 2;
-                    const stepsFromTop = clefMeta.topLineDiatonic - note.diatonicIndex;
-                    const noteY = topY + stepsFromTop * stepHeight;
-                    const middleLine = clefMeta.topLineDiatonic - 4;
-                    const stemDown = note.diatonicIndex >= middleLine;
-                    const stemX = stemDown ? noteX - 8 : noteX + 8;
-                    const stemY2 = stemDown ? noteY + 38 : noteY - 38;
-                    const colorClass = isActive
-                      ? 'fill-amber-500 stroke-amber-500 dark:fill-amber-400 dark:stroke-amber-400'
-                      : 'fill-slate-900 stroke-slate-900 dark:fill-slate-100 dark:stroke-slate-100';
-
-                    return (
-                      <g key={note.id} className="transition-colors duration-150">
-                        <line
-                          x1={stemX}
-                          y1={noteY}
-                          x2={stemX}
-                          y2={stemY2}
-                          className={colorClass}
-                          strokeWidth="2"
-                        />
-                        <ellipse
-                          cx={noteX}
-                          cy={noteY}
-                          rx="9"
-                          ry="6.5"
-                          transform={`rotate(-16 ${noteX} ${noteY})`}
-                          className={colorClass}
-                        />
-                        {note.bowing && (
-                          <text
-                            x={noteX}
-                            y={topY - 12}
-                            textAnchor="middle"
-                            fontSize="11"
-                            fontWeight="700"
-                            className={
-                              isActive
-                                ? 'fill-amber-500 dark:fill-amber-400'
-                                : 'fill-slate-500 dark:fill-slate-400'
+                <VexFlowSystem
+                        key={sys.sysIdx}
+                        system={sys}
+                        clef={song.clef || 'treble'}
+                        beatsPerBar={beatsPerBar}
+                        namingSystem={namingSystem}
+                        activeIndex={activeIndex}
+                        isActiveSystem={sys.sysIdx === activeSystemIndex}
+                        theme={theme}
+                        systemRef={{
+                            set current(el) {
+                            systemRefs.current[sys.sysIdx] = el;
                             }
-                          >
-                            {note.bowing === 'D' ? '∏' : 'V'}
-                          </text>
-                        )}
-                        <text
-                          x={noteX}
-                          y={topY + 4 * lineSpacing + 24}
-                          textAnchor="middle"
-                          fontSize="11"
-                          fontWeight="700"
-                          className={
-                            isActive
-                              ? 'fill-amber-500 dark:fill-amber-400'
-                              : 'fill-slate-400 dark:fill-slate-500'
-                          }
-                        >
-                          {formatNoteLabel(note.letter, note.accidental, '', namingSystem)}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
+                        }}
+                    />
             );
           })}
         </div>
