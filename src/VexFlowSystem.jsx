@@ -9,7 +9,8 @@ import {
   Accidental,
   Articulation,
   Curve,
-  Beam
+  Beam,
+  Dot
 } from 'vexflow';
 
 const ACTIVE_COLOR = '#f59e0b'; // amber-500
@@ -209,6 +210,10 @@ const VexFlowSystem = ({
           clef
         });
 
+        if (ev.isDotted || String(ev.vfDuration || '').includes('d')) {
+            Dot.buildAndAttach([note], { all: true });
+        }
+
         const accidental = getEventAccidental(ev);
         if (accidental) {
           note.addModifier(new Accidental(accidental), 0);
@@ -235,14 +240,14 @@ const VexFlowSystem = ({
 
       // Group consecutive 8th and 16th notes per beat so 4 sixteenths share double beams
       const beamGroups = new Map();
-      events.forEach((ev, i) => {
+        events.forEach((ev, i) => {
         const note = staveNotes[i];
-        const dur = note.getDuration();
-        if (ev.isRest || (dur !== '8' && dur !== '16')) return;
+        const baseDur = note.getDuration().replace(/d$/, '');
+        if (ev.isRest || (baseDur !== '8' && baseDur !== '16')) return;
         const beatBucket = Math.floor((ev.relStartBeat ?? 0) + 1e-6);
         if (!beamGroups.has(beatBucket)) beamGroups.set(beatBucket, []);
         beamGroups.get(beatBucket).push(note);
-      });
+        });
 
       const beams = [];
       beamGroups.forEach((group) => {

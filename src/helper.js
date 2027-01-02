@@ -180,8 +180,18 @@ export const computeAccuracy = (stats) =>
     ? 100
     : Math.round((stats.correct / stats.attempts) * 100);
 
+    const DOTTED_MAP = [
+  { beats: 3, code: 'hd' },
+  { beats: 1.5, code: 'qd' },
+  { beats: 0.75, code: '8d' },
+  { beats: 0.375, code: '16d' }
+];
+
 const beatsToVfDuration = (beats, isRest = false) => {
   const suffix = isRest ? 'r' : '';
+  const dotted = DOTTED_MAP.find((d) => Math.abs(beats - d.beats) < 1e-4);
+  if (dotted) return `${dotted.code}${suffix}`;
+
   if (beats <= 0.25) return `16${suffix}`;
   if (beats <= 0.5) return `8${suffix}`;
   if (beats <= 1) return `q${suffix}`;
@@ -236,6 +246,7 @@ export const buildSongTimeline = (song) => {
       beats,
       startBeat,
       endBeat,
+      isDotted: ev.vfDuration?.includes('d') || DOTTED_MAP.some((d) => Math.abs(beats - d.beats) < 1e-4),
       vfDuration: ev.vfDuration || beatsToVfDuration(beats, isRest),
       letter,
       accidental: explicitAcc,
