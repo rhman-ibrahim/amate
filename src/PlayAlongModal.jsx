@@ -3,10 +3,11 @@ import { Play, Square, RotateCcw, Volume2, VolumeX, Repeat } from 'lucide-react'
 import FeatureModal from './FeatureModal';
 import { CLEF_CONFIGS } from './config';
 import { buildSongTimeline, formatNoteLabel } from './helper';
-import { PLAY_ALONG_SONGS } from './songs';
+import { PLAY_ALONG_SONGS } from './songs/index.js';
 import { useMetronomeEngine } from './useMetronomeEngine';
 
 const TEMPO_SCALES = [0.6, 0.75, 0.9, 1];
+const BARS_PER_SYSTEM = 4;
 
 const PlayAlongModal = ({
   isOpen,
@@ -29,9 +30,40 @@ const PlayAlongModal = ({
 
   const { items, totalBeats } = useMemo(() => buildSongTimeline(song), [song]);
 
+  const beatsPerBar = song.beatsPerBar || 4;
+  const beatsPerSystem = beatsPerBar * BARS_PER_SYSTEM;
+  const totalBars = Math.max(1, Math.ceil(totalBeats / beatsPerBar));
+  const totalSystems = Math.max(1, Math.ceil(totalBars / BARS_PER_SYSTEM));
+
+  const systems = useMemo(() => {
+    return Array.from({ length: totalSystems }, (_, sysIdx) => {
+      const startBeat = sysIdx * beatsPerSystem;
+      const endBeat = Math.min(totalBeats, startBeat + beatsPerSystem);
+      const startBar = sysIdx * BARS_PER_SYSTEM;
+      const endBar = Math.min(totalBars, startBar + BARS_PER_SYSTEM);
+      const notes = items
+        .filter((n) => n.startBeat >= startBeat && n.startBeat < endBeat)
+        .map((n) => ({
+          ...n,
+          relStartBeat: n.startBeat - startBeat
+        }));
+
+      return {
+        sysIdx,
+        startBeat,
+        endBeat,
+        startBar,
+        barCount: endBar - startBar,
+        notes
+      };
+    });
+  }, [items, totalBeats, totalBars, totalSystems, beatsPerSystem]);
+
   const beatCursorRef = useRef(0);
   const lastTriggeredIndexRef = useRef(-1);
   const synthCtxRef = useRef(null);
+  const systemRefs = useRef([]);
+  const lastScrolledSystemRef = useRef(-1);
 
   const playNoteTone = useCallback(
     (midi, durationSec = 0.45) => {
@@ -78,10 +110,11 @@ const PlayAlongModal = ({
         if (loopSong) {
           beatCursorRef.current = 0;
           lastTriggeredIndexRef.current = -1;
+          lastScrolledSystemRef.current = -1;
           engine.start({
             owner: 'playalong',
             bpm: Math.round(song.defaultBpm * tempoScale),
-            beatsPerBar: song.beatsPerBar,
+            beatsPerBar,
             accentFirst: true,
             soundEnabled: true,
             countInBars: 0,
@@ -97,7 +130,8 @@ const PlayAlongModal = ({
 
       beatCursorRef.current = songBeat;
       setActiveBeatPos(songBeat);
-      setStatusLabel(`Beat ${songBeat + 1} / ${totalBeats}`);
+      const currentBar = Math.floor(songBeat / beatsPerBar) + 1;
+      setStatusLabel(`Bar ${currentBar}/${totalBars}`);
 
       const currentIdx = items.findIndex(
         (n) => songBeat >= n.startBeat && songBeat < n.endBeat
@@ -111,12 +145,31 @@ const PlayAlongModal = ({
     }
   });
 
+  const activeIndex =
+    activeBeatPos === null
+      ? -1
+      : items.findIndex((n) => activeBeatPos >= n.startBeat && activeBeatPos < n.endBeat);
+
+  const activeSystemIndex =
+    activeBeatPos === null ? -1 : Math.floor(activeBeatPos / beatsPerSystem);
+
+  useEffect(() => {
+    if (!engine.isPlaying || activeSystemIndex < 0) return;
+    if (lastScrolledSystemRef.current === activeSystemIndex) return;
+    lastScrolledSystemRef.current = activeSystemIndex;
+    systemRefs.current[activeSystemIndex]?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest'
+    });
+  }, [engine.isPlaying, activeSystemIndex]);
+
   const handlePlay = () => {
     lastTriggeredIndexRef.current = -1;
+    lastScrolledSystemRef.current = -1;
     engine.start({
       owner: 'playalong',
       bpm: Math.round(song.defaultBpm * tempoScale),
-      beatsPerBar: song.beatsPerBar,
+      beatsPerBar,
       accentFirst: true,
       soundEnabled: true,
       countInBars,
@@ -124,15 +177,37 @@ const PlayAlongModal = ({
     });
   };
 
+  const handleJumpToBar = (barIdx) => {
+    const targetBeat = barIdx * beatsPerBar;
+    beatCursorRef.current = targetBeat;
+    lastTriggeredIndexRef.current = -1;
+    lastScrolledSystemRef.current = -1;
+    setActiveBeatPos(targetBeat);
+    setStatusLabel(`Bar ${barIdx + 1}/${totalBars}`);
+
+    if (engine.isPlaying) {
+      engine.start({
+        owner: 'playalong',
+        bpm: Math.round(song.defaultBpm * tempoScale),
+        beatsPerBar,
+        accentFirst: true,
+        soundEnabled: true,
+        countInBars: 0,
+        startAtBeat: targetBeat
+      });
+    }
+  };
+
   const handleRestart = () => {
     beatCursorRef.current = 0;
     lastTriggeredIndexRef.current = -1;
+    lastScrolledSystemRef.current = -1;
     setActiveBeatPos(null);
     setStatusLabel('Ready');
     engine.start({
       owner: 'playalong',
       bpm: Math.round(song.defaultBpm * tempoScale),
-      beatsPerBar: song.beatsPerBar,
+      beatsPerBar,
       accentFirst: true,
       soundEnabled: true,
       countInBars,
@@ -144,6 +219,7 @@ const PlayAlongModal = ({
     engine.stop('playalong');
     beatCursorRef.current = 0;
     lastTriggeredIndexRef.current = -1;
+    lastScrolledSystemRef.current = -1;
     setActiveBeatPos(null);
     setStatusLabel('Ready');
     onClose();
@@ -153,21 +229,16 @@ const PlayAlongModal = ({
     if (!isOpen) {
       engine.stop('playalong');
       setActiveBeatPos(null);
+      lastScrolledSystemRef.current = -1;
     }
   }, [isOpen, engine]);
-
-  const activeIndex =
-    activeBeatPos === null
-      ? -1
-      : items.findIndex((n) => activeBeatPos >= n.startBeat && activeBeatPos < n.endBeat);
 
   const clefMeta = CLEF_CONFIGS[song.clef] || CLEF_CONFIGS.treble;
   const lineSpacing = 14;
   const stepHeight = lineSpacing / 2;
-  const topY = 76;
-  const startX = 120;
-  const beatWidth = 34;
-  const svgWidth = Math.max(620, startX + totalBeats * beatWidth + 60);
+  const topY = 54;
+  const startX = 116;
+  const beatWidth = 42;
 
   return (
     <FeatureModal
@@ -186,6 +257,7 @@ const PlayAlongModal = ({
               onChange={(e) => {
                 engine.stop('playalong');
                 beatCursorRef.current = 0;
+                lastScrolledSystemRef.current = -1;
                 setActiveBeatPos(null);
                 setSelectedSongId(e.target.value);
               }}
@@ -291,132 +363,190 @@ const PlayAlongModal = ({
           </div>
         </div>
 
-        {/* Score Staff Scroll Container */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 overflow-x-auto">
-          <svg
-            width={svgWidth}
-            height={210}
-            viewBox={`0 0 ${svgWidth} 210`}
-            className="select-none"
-          >
-            {/* Left barline + 5 staff lines */}
-            <line
-              x1={70}
-              y1={topY}
-              x2={70}
-              y2={topY + 4 * lineSpacing}
-              className="stroke-slate-900 dark:stroke-slate-100"
-              strokeWidth="2.2"
-            />
-            {[0, 1, 2, 3, 4].map((i) => {
-              const y = topY + i * lineSpacing;
-              return (
-                <line
-                  key={i}
-                  x1={70}
-                  y1={y}
-                  x2={svgWidth - 24}
-                  y2={y}
-                  className="stroke-slate-700 dark:stroke-slate-300"
-                  strokeWidth="1.5"
-                />
-              );
-            })}
-            <text
-              x={82}
-              y={topY + 54}
-              fontSize="82"
-              fontFamily="serif"
-              className="fill-slate-900 dark:fill-slate-100"
-            >
-              {clefMeta.symbol}
-            </text>
+        {/* Bar Jump Strip */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1 shrink-0">
+            Bars
+          </span>
+          {Array.from({ length: totalBars }, (_, barIdx) => {
+            const currentBarIdx =
+              activeBeatPos === null ? -1 : Math.floor(activeBeatPos / beatsPerBar);
+            const isCurrent = barIdx === currentBarIdx;
+            return (
+              <button
+                key={barIdx}
+                type="button"
+                onClick={() => handleJumpToBar(barIdx)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold shrink-0 transition ${
+                  isCurrent
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400'
+                }`}
+              >
+                {barIdx + 1}
+              </button>
+            );
+          })}
+        </div>
 
-            {/* Measure barlines */}
-            {Array.from({ length: Math.ceil(totalBeats / song.beatsPerBar) }).map((_, barIdx) => {
-              const bx = startX + barIdx * song.beatsPerBar * beatWidth - 14;
-              return (
-                <line
-                  key={`bar-${barIdx}`}
-                  x1={bx}
-                  y1={topY}
-                  x2={bx}
-                  y2={topY + 4 * lineSpacing}
-                  className="stroke-slate-400 dark:stroke-slate-600"
-                  strokeWidth="1.2"
-                />
-              );
-            })}
+        {/* Stacked Systems */}
+        <div className="max-h-[58vh] overflow-y-auto space-y-3 pr-1">
+          {systems.map((sys) => {
+            const systemBeats = sys.barCount * beatsPerBar;
+            const svgWidth = Math.max(640, startX + systemBeats * beatWidth + 32);
+            const isActiveSystem = sys.sysIdx === activeSystemIndex;
 
-{/* Notes */}
-            {items.map((note, idx) => {
-              const isActive = idx === activeIndex;
-              const noteX = startX + note.startBeat * beatWidth + (note.beats * beatWidth) / 2;
-              const stepsFromTop = clefMeta.topLineDiatonic - note.diatonicIndex;
-              const noteY = topY + stepsFromTop * stepHeight;
-              const middleLine = clefMeta.topLineDiatonic - 4;
-              const stemDown = note.diatonicIndex >= middleLine;
-              const stemX = stemDown ? noteX - 8 : noteX + 8;
-              const stemY2 = stemDown ? noteY + 40 : noteY - 40;
-              const colorClass = isActive
-                ? 'fill-indigo-600 stroke-indigo-600 dark:fill-indigo-400 dark:stroke-indigo-400'
-                : 'fill-slate-900 stroke-slate-900 dark:fill-slate-100 dark:stroke-slate-100';
-
-              return (
-                <g
-                  key={note.id}
-                  className="transition-colors duration-150"
+            return (
+              <div
+                key={sys.sysIdx}
+                ref={(el) => {
+                  systemRefs.current[sys.sysIdx] = el;
+                }}
+                className={`bg-white dark:bg-slate-900 rounded-3xl border p-3 overflow-x-auto transition-colors ${
+                  isActiveSystem
+                    ? 'border-amber-400/80 dark:border-amber-500/70'
+                    : 'border-slate-200 dark:border-slate-800'
+                }`}
+              >
+                <svg
+                  width={svgWidth}
+                  height={176}
+                  viewBox={`0 0 ${svgWidth} 176`}
+                  className="select-none"
                 >
-                  <line
-                    x1={stemX}
-                    y1={noteY}
-                    x2={stemX}
-                    y2={stemY2}
-                    className={colorClass}
-                    strokeWidth="2"
-                  />
-                  <ellipse
-                    cx={noteX}
-                    cy={noteY}
-                    rx="9"
-                    ry="6.5"
-                    transform={`rotate(-16 ${noteX} ${noteY})`}
-                    className={colorClass}
-                  />
-                  {note.bowing && (
-                    <text
-                      x={noteX}
-                      y={topY - 12}
-                      textAnchor="middle"
-                      fontSize="11"
-                      fontWeight="700"
-                      className={
-                        isActive
-                          ? 'fill-indigo-600 dark:fill-indigo-400'
-                          : 'fill-slate-500 dark:fill-slate-400'
-                      }
-                    >
-                      {note.bowing === 'D' ? '∏' : 'V'}
-                    </text>
-                  )}
+                  {/* System bar number */}
                   <text
-                    x={noteX}
-                    y={topY + 4 * lineSpacing + 24}
-                    textAnchor="middle"
+                    x={24}
+                    y={24}
                     fontSize="11"
                     fontWeight="700"
-                    className={
-                      isActive
-                        ? 'fill-indigo-600 dark:fill-indigo-400'
-                        : 'fill-slate-400 dark:fill-slate-500'
-                    }
+                    className="fill-slate-400 dark:fill-slate-500"
                   >
-                    {formatNoteLabel(note.letter, note.accidental, '', namingSystem)}
+                    m.{sys.startBar + 1}
                   </text>
-                </g>
-              );
-            })}
-          </svg>
+
+                  {/* Left barline + 5 staff lines */}
+                  <line
+                    x1={62}
+                    y1={topY}
+                    x2={62}
+                    y2={topY + 4 * lineSpacing}
+                    className="stroke-slate-900 dark:stroke-slate-100"
+                    strokeWidth="2.2"
+                  />
+                  {[0, 1, 2, 3, 4].map((i) => {
+                    const y = topY + i * lineSpacing;
+                    return (
+                      <line
+                        key={i}
+                        x1={62}
+                        y1={y}
+                        x2={svgWidth - 20}
+                        y2={y}
+                        className="stroke-slate-700 dark:stroke-slate-300"
+                        strokeWidth="1.5"
+                      />
+                    );
+                  })}
+                  <text
+                    x={72}
+                    y={topY + 54}
+                    fontSize="78"
+                    fontFamily="serif"
+                    className="fill-slate-900 dark:fill-slate-100"
+                  >
+                    {clefMeta.symbol}
+                  </text>
+
+                  {/* Measure barlines inside system */}
+                  {Array.from({ length: sys.barCount + 1 }, (_, bIdx) => {
+                    const bx =
+                      bIdx === sys.barCount
+                        ? svgWidth - 20
+                        : startX + bIdx * beatsPerBar * beatWidth - 16;
+                    return (
+                      <line
+                        key={`bar-${sys.sysIdx}-${bIdx}`}
+                        x1={bx}
+                        y1={topY}
+                        x2={bx}
+                        y2={topY + 4 * lineSpacing}
+                        className="stroke-slate-400 dark:stroke-slate-600"
+                        strokeWidth={bIdx === sys.barCount ? '2' : '1.2'}
+                      />
+                    );
+                  })}
+
+                  {/* Notes (color-only active state) */}
+                  {sys.notes.map((note) => {
+                    const isActive = note.index === activeIndex;
+                    const noteX =
+                      startX + note.relStartBeat * beatWidth + (note.beats * beatWidth) / 2;
+                    const stepsFromTop = clefMeta.topLineDiatonic - note.diatonicIndex;
+                    const noteY = topY + stepsFromTop * stepHeight;
+                    const middleLine = clefMeta.topLineDiatonic - 4;
+                    const stemDown = note.diatonicIndex >= middleLine;
+                    const stemX = stemDown ? noteX - 8 : noteX + 8;
+                    const stemY2 = stemDown ? noteY + 38 : noteY - 38;
+                    const colorClass = isActive
+                      ? 'fill-amber-500 stroke-amber-500 dark:fill-amber-400 dark:stroke-amber-400'
+                      : 'fill-slate-900 stroke-slate-900 dark:fill-slate-100 dark:stroke-slate-100';
+
+                    return (
+                      <g key={note.id} className="transition-colors duration-150">
+                        <line
+                          x1={stemX}
+                          y1={noteY}
+                          x2={stemX}
+                          y2={stemY2}
+                          className={colorClass}
+                          strokeWidth="2"
+                        />
+                        <ellipse
+                          cx={noteX}
+                          cy={noteY}
+                          rx="9"
+                          ry="6.5"
+                          transform={`rotate(-16 ${noteX} ${noteY})`}
+                          className={colorClass}
+                        />
+                        {note.bowing && (
+                          <text
+                            x={noteX}
+                            y={topY - 12}
+                            textAnchor="middle"
+                            fontSize="11"
+                            fontWeight="700"
+                            className={
+                              isActive
+                                ? 'fill-amber-500 dark:fill-amber-400'
+                                : 'fill-slate-500 dark:fill-slate-400'
+                            }
+                          >
+                            {note.bowing === 'D' ? '∏' : 'V'}
+                          </text>
+                        )}
+                        <text
+                          x={noteX}
+                          y={topY + 4 * lineSpacing + 24}
+                          textAnchor="middle"
+                          fontSize="11"
+                          fontWeight="700"
+                          className={
+                            isActive
+                              ? 'fill-amber-500 dark:fill-amber-400'
+                              : 'fill-slate-400 dark:fill-slate-500'
+                          }
+                        >
+                          {formatNoteLabel(note.letter, note.accidental, '', namingSystem)}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            );
+          })}
         </div>
 
         <p className="text-[11px] text-slate-500 dark:text-slate-400">

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { CLEF_CONFIGS, NATURAL_LETTERS, SPRINT_DURATION, MODES } from './config';
 import { buildActivePool, pickNextNote, evaluateAnswer, computeAccuracy, formatNoteLabel } from './helper';
-import { PLAY_ALONG_SONGS } from './songs';
+import { PLAY_ALONG_SONGS } from './songs/index.js';
 import FeatureModal from './FeatureModal';
 import MetronomeModal from './Metronome';
 import PlayAlongModal from './PlayAlongModal';
