@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Renderer,
   Stave,
@@ -22,6 +22,7 @@ const setElementPalette = (el, color) => {
     el.style.fill = color;
     return;
   }
+
   const currentFill = el.getAttribute('fill');
   const currentStroke = el.getAttribute('stroke');
 
@@ -70,62 +71,71 @@ const VexFlowSystem = ({
   const isDark = theme === 'dark';
   const inkColor = isDark ? '#f1f5f9' : '#0f172a';
 
+  const [containerWidth, setContainerWidth] = useState(640);
+
+  useEffect(() => {
+    const el = hostRef.current?.parentElement;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+
+    let lastWidth = Math.round(el.clientWidth);
+    if (lastWidth > 0) setContainerWidth(lastWidth);
+
+    const observer = new ResizeObserver((entries) => {
+      const next = Math.round(entries[0]?.contentRect?.width ?? 0);
+      if (next > 0 && Math.abs(next - lastWidth) >= 12) {
+        lastWidth = next;
+        setContainerWidth(next);
+      }
+    });
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     host.innerHTML = '';
 
-    const barCount = Math.max(1, system.barCount);
-    const maxNotesInSystem = Math.max(
-      0,
-      ...Array.from({ length: barCount }, (_, b) =>
-        system.notes.filter(
-          (ev) =>
-            Math.min(
-              barCount - 1,
-              Math.max(0, Math.floor(ev.relStartBeat / beatsPerBar))
-            ) === b
-        ).length
-      )
-    );
-    const densityBoost = maxNotesInSystem >= 6 ? 55 : maxNotesInSystem >= 4 ? 25 : 0;
-    const barWidth = 225 + densityBoost;
-    const leftMargin = 16;
-    const staveWidth = barCount * barWidth;
-    const width = staveWidth + leftMargin + 28;
-    const height = 164;
+    const isCompact = containerWidth < 720;
+    const events = system.notes || [];
+    const noteCount = events.length;
+    const accidentalCount = events.filter((n) => !n.isRest && n.accidental).length;
+
+    const perNoteSpacing = isCompact ? 30 : 46;
+    const accidentalSpacing = isCompact ? 12 : 20;
+    const baseMinWidth = isCompact ? 220 : 280;
+    const minDensityWidth =
+      baseMinWidth + noteCount * perNoteSpacing + accidentalCount * accidentalSpacing;
+
+    const cardInnerWidth = Math.max(240, containerWidth - (isCompact ? 8 : 24));
+    const shouldScroll = minDensityWidth > cardInnerWidth;
+    const width = shouldScroll ? minDensityWidth : cardInnerWidth;
+    const height = isCompact ? 168 : 184;
+
+    const staveX = isCompact ? 6 : 12;
+    const staveWidth = Math.max(200, width - staveX * 2);
+    const reservedLeft =
+      system.startBar === 0 ? (isCompact ? 82 : 112) : isCompact ? 46 : 66;
+    const rightPad = isCompact ? 12 : 28;
+    const formatWidth = Math.max(100, staveWidth - reservedLeft - rightPad);
 
     const renderer = new Renderer(host, Renderer.Backends.SVG);
     renderer.resize(width, height);
     const context = renderer.getContext();
 
-    const notesByBar = Array.from({ length: barCount }, () => []);
-    system.notes.forEach((ev) => {
-      const relBar = Math.min(
-        barCount - 1,
-        Math.max(0, Math.floor(ev.relStartBeat / beatsPerBar))
-      );
-      notesByBar[relBar].push(ev);
-    });
+    const stave = new Stave(staveX, isCompact ? 38 : 44, staveWidth);
+    stave.addClef(clef);
+    if (system.startBar === 0) {
+      stave.addTimeSignature(`${beatsPerBar}/4`);
+    }
+    stave.setContext(context).draw();
 
     const vfNoteMap = new Map();
     const curvesToDraw = [];
 
-    for (let b = 0; b < barCount; b++) {
-      const x = leftMargin + b * barWidth;
-      const stave = new Stave(x, 34, barWidth);
-      if (b === 0) {
-        stave.addClef(clef);
-        if (system.startBar === 0) {
-          stave.addTimeSignature(`${beatsPerBar}/4`);
-        }
-      }
-      stave.setContext(context).draw();
-
-      const barEvents = notesByBar[b];
-      if (!barEvents.length) continue;
-
-      const staveNotes = barEvents.map((ev) => {
+    if (events.length > 0) {
+      const staveNotes = events.map((ev) => {
         const key = ev.isRest
           ? clef === 'bass'
             ? 'D/3'
@@ -154,10 +164,7 @@ const VexFlowSystem = ({
       const voice = new Voice({ num_beats: beatsPerBar, beat_value: 4 }).setStrict(false);
       voice.addTickables(staveNotes);
 
-      const clefPad = b === 0 ? (system.startBar === 0 ? 92 : 66) : 24;
-      new Formatter()
-        .joinVoices([voice])
-        .format([voice], Math.max(90, barWidth - clefPad));
+      new Formatter().joinVoices([voice]).format([voice], formatWidth);
 
       const beamables = staveNotes.filter((n) => n.getDuration() === '8');
       const beams = beamables.length >= 2 ? Beam.generateBeams(beamables) : [];
@@ -165,13 +172,13 @@ const VexFlowSystem = ({
       voice.draw(context, stave);
       beams.forEach((beam) => beam.setContext(context).draw());
 
-      barEvents.forEach((ev, i) => {
+      events.forEach((ev, i) => {
         const el = staveNotes[i]?.getSVGElement?.();
         if (!el) return;
         el.setAttribute('data-note-index', String(ev.index));
       });
 
-      barEvents.forEach((ev) => {
+      events.forEach((ev) => {
         if (!ev.isRest && ev.tieNext && vfNoteMap.has(ev.index + 1)) {
           const fromEntry = vfNoteMap.get(ev.index);
           const toEntry = vfNoteMap.get(ev.index + 1);
@@ -187,12 +194,13 @@ const VexFlowSystem = ({
     }
 
     const slurBuckets = new Map();
-    system.notes.forEach((ev) => {
+    events.forEach((ev) => {
       if (!ev.slurGroup) return;
       if (!slurBuckets.has(ev.slurGroup)) slurBuckets.set(ev.slurGroup, []);
       const entry = vfNoteMap.get(ev.index);
       if (entry) slurBuckets.get(ev.slurGroup).push(entry.note);
     });
+
     slurBuckets.forEach((groupNotes) => {
       if (groupNotes.length >= 2) {
         curvesToDraw.push({
@@ -216,8 +224,8 @@ const VexFlowSystem = ({
       } else {
         new Curve(from, to, {
           cps: [
-            { x: 0, y: 14 },
-            { x: 0, y: 14 }
+            { x: 0, y: isCompact ? 12 : 16 },
+            { x: 0, y: isCompact ? 12 : 16 }
           ]
         })
           .setContext(context)
@@ -225,10 +233,10 @@ const VexFlowSystem = ({
       }
     });
 
-// Apply theme ink across the entire SVG first (staves, clefs, time sigs, beams, ties, slurs)
     const svg = host.querySelector('svg');
     if (svg) {
-      svg.style.maxWidth = 'none';
+      svg.style.maxWidth = shouldScroll ? 'none' : '100%';
+      svg.style.display = 'block';
       svg
         .querySelectorAll('path, line, rect, polygon, ellipse, circle, text')
         .forEach((shape) => {
@@ -248,10 +256,9 @@ const VexFlowSystem = ({
           }
         });
     }
-    
 
     applyActiveNoteColors(host, activeIndex, inkColor);
-  }, [system, clef, beatsPerBar, inkColor]);
+  }, [system, clef, beatsPerBar, containerWidth, inkColor]);
 
   useEffect(() => {
     applyActiveNoteColors(hostRef.current, activeIndex, inkColor);
@@ -262,16 +269,16 @@ const VexFlowSystem = ({
       ref={(el) => {
         if (systemRef) systemRef.current = el;
       }}
-      className={`bg-white dark:bg-slate-900 rounded-3xl border p-3 overflow-x-auto transition-colors ${
+      className={`bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border p-2 sm:p-3 overflow-x-auto transition-colors ${
         isActiveSystem
           ? 'border-amber-400/80 dark:border-amber-500/70'
           : 'border-slate-200 dark:border-slate-800'
       }`}
     >
-      <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 px-2 mb-1">
+      <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 px-1.5 sm:px-2 mb-1">
         m.{system.startBar + 1}
       </div>
-      <div ref={hostRef} className="select-none mx-auto w-fit" />
+      <div ref={hostRef} className="select-none w-full" />
     </div>
   );
 };
