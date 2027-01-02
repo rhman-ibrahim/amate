@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
+const SUBDIVISION_STEP = 0.25; // 16th-note beat resolution
+const BEAT_EPSILON = 1e-6;
+
 export function useMetronomeEngine({
   audioEnabled = true,
-  onBeat // ({ beatIndex, barIndex, isCountIn, isDownbeat, time }) => void
+  onBeat // ({ beatIndex, barIndex, songBeat, isCountIn, isDownbeat, isMainBeat, time }) => void
 } = {}) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(0);
@@ -92,18 +95,19 @@ export function useMetronomeEngine({
         const secondsPerBeat = 60 / Math.max(30, Math.min(240, activeBpm));
 
         while (nextNoteTimeRef.current < now + 0.12) {
-          const rawBeat = totalBeatsScheduledRef.current;
-          const isCountIn = rawBeat < 0;
-          const normalized = isCountIn
-            ? ((rawBeat % activeBeats) + activeBeats) % activeBeats
-            : rawBeat % activeBeats;
-          const barIndex = isCountIn
-            ? Math.floor(rawBeat / activeBeats)
-            : Math.floor(rawBeat / activeBeats);
-          const isDownbeat = activeAccent && normalized === 0;
+          const rawBeat = Number(totalBeatsScheduledRef.current.toFixed(6));
+          const isCountIn = rawBeat < -BEAT_EPSILON;
+          const beatFloor = Math.floor(rawBeat + BEAT_EPSILON);
+          const isMainBeat = Math.abs(rawBeat - beatFloor) < BEAT_EPSILON;
+
+          const normalizedBeat = isCountIn
+            ? ((beatFloor % activeBeats) + activeBeats) % activeBeats
+            : beatFloor % activeBeats;
+          const barIndex = Math.floor(beatFloor / activeBeats);
+          const isDownbeat = isMainBeat && activeAccent && normalizedBeat === 0;
           const eventTime = nextNoteTimeRef.current;
 
-          if (audioEnabled && activeSound && currentCtx) {
+          if (isMainBeat && audioEnabled && activeSound && currentCtx) {
             const osc = currentCtx.createOscillator();
             const gain = currentCtx.createGain();
 
@@ -124,21 +128,24 @@ export function useMetronomeEngine({
 
           const delayMs = Math.max(0, (eventTime - now) * 1000);
           const timeoutId = setTimeout(() => {
-            setCurrentBeat(normalized);
-            setCurrentBar(barIndex);
+            if (isMainBeat) {
+              setCurrentBeat(normalizedBeat);
+              setCurrentBar(barIndex);
+            }
             onBeatRef.current?.({
-              beatIndex: normalized,
+              beatIndex: normalizedBeat,
               barIndex,
               songBeat: rawBeat,
               isCountIn,
               isDownbeat,
+              isMainBeat,
               time: eventTime
             });
           }, delayMs);
           visualTimersRef.current.push(timeoutId);
 
-          nextNoteTimeRef.current += secondsPerBeat;
-          totalBeatsScheduledRef.current += 1;
+          nextNoteTimeRef.current += secondsPerBeat * SUBDIVISION_STEP;
+          totalBeatsScheduledRef.current += SUBDIVISION_STEP;
         }
       }, 25);
     },
