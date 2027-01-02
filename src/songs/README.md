@@ -10,16 +10,17 @@ This guide defines the schema and conventions for adding repertoire and test fix
 
 ## Top-Level Schema
 
-| Field | Type | Required | Notes |
-| --- | --- | --- | --- |
-| `id` | `string` | Yes | Unique slug used for selection state (`selectedSongId`). |
-| `title` | `string` | Yes | Display title shown in the song dropdown and modal header. |
-| `book` | `string` | Yes | Source method or collection (e.g., `"Suzuki Book 1"`). |
-| `sourceNote` | `string` | Recommended | Edition, arrangement, or test-fixture disclaimer displayed at the bottom of the modal. |
-| `clef` | `"treble" \| "bass"` | Yes | Clef passed to VexFlow staves. |
-| `beatsPerBar` | `number` | Yes | Meter numerator (e.g., `4` for `4/4`). |
-| `defaultBpm` | `number` | Yes | Base tempo before applying tempo scale presets. |
-| `events` | `Event[]` | Yes | Ordered array of notes and rests forming the timeline. |
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | -- |
+| `id` | `string` | Yes | -- | Unique slug used for selection state (`selectedSongId`). |
+| `title` | `string` | Yes| --  | Display title shown in the song dropdown and modal header. |
+| `book` | `string` | Yes| --  | Source method or collection (e.g., `"Suzuki Book 1"`). |
+|`keySignature`|`string`|No|`C`|VexFlow key spec (`"C"`, `"G"`, `"D"`, `"A"`, `"E"`, `"B"`, `"F"`, `"Bb"`, `"Eb"`, `"Ab"`, `"Am"`, `"Em"`, `"Dm"`, etc.)|
+| `sourceNote` | `string` | Recommended | -- | Edition, arrangement, or test-fixture disclaimer displayed at the bottom of the modal. |
+| `clef` | `string` | Yes | -- | Clef passed to VexFlow staves. |
+| `beatsPerBar` | `number` | Yes | -- | Meter numerator (e.g., `4` for `4/4`). |
+| `defaultBpm` | `number` | Yes | -- | Base tempo before applying tempo scale presets. |
+| `events` | `Event[]` | Yes | --  | Ordered array of notes and rests forming the timeline. |
 
 ## Event Object Schema
 
