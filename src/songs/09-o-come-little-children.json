@@ -1,0 +1,75 @@
+{
+  "id": "o-come-little-children",
+  "title": "O Come, Little Children",
+  "book": "Traditional",
+  "keySignature": "C",
+  "sourceNote": "Transcribed from MusicXML (MuseScore 3.6.2 / Audiveris). 2/4, quarter = 62.",
+  "clef": "treble",
+  "beatsPerBar": 2,
+  "defaultBpm": 62,
+  "events": [
+    { "note": "E5", "beats": 0.5 },
+
+    { "note": "E5", "beats": 1 },
+    { "note": "C5", "beats": 0.5, "accidental": "#" },
+    { "note": "E5", "beats": 0.5 },
+
+    { "note": "E5", "beats": 1 },
+    { "note": "C5", "beats": 0.5, "accidental": "#" },
+    { "note": "E5", "beats": 0.5 },
+
+    { "note": "D5", "beats": 1 },
+    { "note": "B4", "beats": 0.5 },
+    { "note": "B4", "beats": 0.5 },
+
+    { "note": "C5", "beats": 1, "accidental": "#" },
+    { "note": "D5", "beats": 0.5, "type": "rest" },
+    { "note": "E5", "beats": 0.5 },
+
+    { "note": "E5", "beats": 1 },
+    { "note": "C5", "beats": 0.5, "accidental": "#" },
+    { "note": "E5", "beats": 0.5 },
+
+    { "note": "E5", "beats": 1 },
+    { "note": "C5", "beats": 0.5, "accidental": "#" },
+    { "note": "E5", "beats": 0.5 },
+
+    { "note": "D5", "beats": 1 },
+    { "note": "B4", "beats": 0.5 },
+    { "note": "B4", "beats": 0.5 },
+
+    { "note": "C5", "beats": 1, "accidental": "#" },
+    { "note": "D5", "beats": 0.5, "type": "rest" },
+    { "note": "C5", "beats": 0.5 },
+
+    { "note": "B4", "beats": 1 },
+    { "note": "B4", "beats": 0.5 },
+    { "note": "B4", "beats": 0.5 },
+
+    { "note": "D5", "beats": 1 },
+    { "note": "D5", "beats": 0.5 },
+    { "note": "D5", "beats": 0.5 },
+
+    { "note": "C5", "beats": 1, "accidental": "#" },
+    { "note": "C5", "beats": 0.5 },
+    { "note": "C5", "beats": 0.5 },
+
+    { "note": "F5", "beats": 1, "accidental": "#" },
+    { "note": "D5", "beats": 0.5, "type": "rest" },
+    { "note": "E5", "beats": 0.5 },
+
+    { "note": "E5", "beats": 1 },
+    { "note": "E5", "beats": 0.5 },
+    { "note": "E5", "beats": 0.5 },
+
+    { "note": "A5", "beats": 1 },
+    { "note": "E5", "beats": 0.5 },
+    { "note": "C5", "beats": 0.5, "accidental": "#" },
+
+    { "note": "D5", "beats": 1 },
+    { "note": "B4", "beats": 0.5 },
+    { "note": "B4", "beats": 0.5 },
+
+    { "note": "A4", "beats": 1.5 }
+  ]
+}

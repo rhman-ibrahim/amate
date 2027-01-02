@@ -1,0 +1,67 @@
+{
+  "id": "may-song",
+  "title": "May Song",
+  "book": "German Folk Song",
+  "keySignature": "A",
+  "sourceNote": "Transcribed from MuseScore source (Violin Prodigy). German Folk Song.",
+  "clef": "treble",
+  "beatsPerBar": 4,
+  "defaultBpm": 100,
+  "events": [
+    { "note": "A4", "beats": 1.5, "bows": "D", "dynamics": "f" },
+    { "note": "C5", "beats": 0.5, "bows": "U" },
+    { "note": "E5", "beats": 1 },
+    { "note": "A5", "beats": 1 },
+
+    { "note": "F5", "beats": 1 },
+    { "note": "A5", "beats": 0.5 },
+    { "note": "F5", "beats": 0.5 },
+    { "note": "E5", "beats": 2 },
+
+    { "note": "D5", "beats": 1.5 },
+    { "note": "E5", "beats": 0.5 },
+    { "note": "C5", "beats": 1 },
+    { "note": "A4", "beats": 1 },
+
+    { "note": "B4", "beats": 2 },
+    { "note": "A4", "beats": 2 },
+
+    { "note": "E5", "beats": 1 },
+    { "note": "E5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+
+    { "note": "C5", "beats": 1 },
+    { "note": "E5", "beats": 0.5 },
+    { "note": "C5", "beats": 0.5 },
+    { "note": "B4", "beats": 2, "hairpin": "diminuendo" },
+
+    { "note": "E5", "beats": 1, "dynamics": "p" },
+    { "note": "E5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+    { "note": "D5", "beats": 1 },
+
+    { "note": "C5", "beats": 1 },
+    { "note": "E5", "beats": 0.5 },
+    { "note": "C5", "beats": 0.5 },
+    { "note": "B4", "beats": 2 },
+
+    { "note": "A4", "beats": 1.5, "dynamics": "mf" },
+    { "note": "C5", "beats": 0.5 },
+    { "note": "E5", "beats": 1 },
+    { "note": "A5", "beats": 1 },
+
+    { "note": "F5", "beats": 1 },
+    { "note": "A5", "beats": 0.5 },
+    { "note": "F5", "beats": 0.5 },
+    { "note": "E5", "beats": 2 },
+
+    { "note": "D5", "beats": 1.5 },
+    { "note": "E5", "beats": 0.5 },
+    { "note": "C5", "beats": 1 },
+    { "note": "A4", "beats": 1 },
+
+    { "note": "B4", "beats": 2 },
+    { "note": "A4", "beats": 2 }
+  ]
+}

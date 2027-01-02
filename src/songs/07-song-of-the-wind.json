@@ -1,0 +1,135 @@
+{
+  "id": "song-of-the-wind",
+  "title": "Song of the Wind",
+  "book": "German Folk Song",
+  "sourceNote": "Transcribed from MuseScore score 20312164 (MuseScore 4.4.4 export). © 2024 Music Prodigy. All rights reserved. Section repeated (m.14 has backward repeat with no forward repeat, per MusicXML convention: repeat from beginning).",
+  "keySignature": "A",
+  "clef": "treble",
+  "beatsPerBar": 2,
+  "defaultBpm": 83,
+  "events": [
+    { "note": "A4", "beats": 0.5, "staccato": true, "bows": "D" },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+
+    { "note": "E5", "beats": 0.5, "staccato": true },
+    { "note": "E5", "beats": 0.5, "staccato": true },
+    { "note": "E5", "beats": 0.5, "staccato": true },
+    { "note": "E5", "beats": 0.5, "staccato": true },
+
+    { "note": "F5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "A5", "beats": 0.5, "staccato": true },
+    { "note": "F5", "beats": 0.5, "staccato": true },
+
+    { "note": "E5", "beats": 1.5 },
+    { "note": "E5", "beats": 0.5, "type": "rest" },
+
+    { "note": "F5", "beats": 0.5, "staccato": true, "bows": "D" },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "A5", "beats": 0.5, "staccato": true },
+    { "note": "F5", "beats": 0.5, "staccato": true },
+
+    { "note": "E5", "beats": 1.5 },
+    { "note": "E5", "beats": 0.5, "type": "rest" },
+
+    { "note": "E5", "beats": 0.5, "staccato": true, "bows": "D" },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+
+    { "note": "A4", "beats": 0.5, "slurGroup": "s1" },
+    { "note": "C5", "beats": 0.5, "slurGroup": "s1" },
+    { "note": "E5", "beats": 1, "slurGroup": "s1" },
+
+    { "note": "E5", "beats": 0.5, "staccato": true, "bows": "D" },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+
+    { "note": "A4", "beats": 2 },
+
+    { "note": "A4", "beats": 0.5, "staccato": true, "bows": "D" },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+
+    { "note": "E5", "beats": 0.5, "staccato": true },
+    { "note": "E5", "beats": 0.5, "staccato": true },
+    { "note": "E5", "beats": 0.5, "staccato": true },
+    { "note": "E5", "beats": 0.5, "staccato": true },
+
+    { "note": "F5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "A5", "beats": 0.5, "staccato": true },
+    { "note": "F5", "beats": 0.5, "staccato": true },
+
+    { "note": "E5", "beats": 1.5 },
+    { "note": "E5", "beats": 0.5, "type": "rest" },
+
+    { "note": "F5", "beats": 0.5, "staccato": true, "bows": "D" },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "A5", "beats": 0.5, "staccato": true },
+    { "note": "F5", "beats": 0.5, "staccato": true },
+
+    { "note": "E5", "beats": 1.5 },
+    { "note": "E5", "beats": 0.5, "type": "rest" },
+
+    { "note": "E5", "beats": 0.5, "staccato": true, "bows": "D" },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+
+    { "note": "A4", "beats": 0.5, "slurGroup": "s1" },
+    { "note": "C5", "beats": 0.5, "slurGroup": "s1" },
+    { "note": "E5", "beats": 1, "slurGroup": "s1" },
+
+    { "note": "E5", "beats": 0.5, "staccato": true, "bows": "D" },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "D5", "beats": 0.5, "staccato": true },
+
+    { "note": "D5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "C5", "beats": 0.5, "staccato": true },
+
+    { "note": "C5", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+    { "note": "B4", "beats": 0.5, "staccato": true },
+
+    { "note": "A4", "beats": 2 }
+  ]
+}
