@@ -3,11 +3,39 @@
 // ============================================================================
 
 import {
-  NATURAL_LETTERS,
   SOLFEGE_MAP,
   LETTER_TO_SEMITONE,
   ALL_NATURAL_NOTES
 } from './config';
+
+const KEY_SIGNATURE_ACCIDENTALS = {
+  C: {},
+  Am: {},
+  G: { F: 1 },
+  Em: { F: 1 },
+  D: { F: 1, C: 1 },
+  Bm: { F: 1, C: 1 },
+  A: { F: 1, C: 1, G: 1 },
+  'F#m': { F: 1, C: 1, G: 1 },
+  E: { F: 1, C: 1, G: 1, D: 1 },
+  'C#m': { F: 1, C: 1, G: 1, D: 1 },
+  B: { F: 1, C: 1, G: 1, D: 1, A: 1 },
+  'G#m': { F: 1, C: 1, G: 1, D: 1, A: 1 },
+  'F#': { F: 1, C: 1, G: 1, D: 1, A: 1, E: 1 },
+  'D#m': { F: 1, C: 1, G: 1, D: 1, A: 1, E: 1 },
+  F: { B: -1 },
+  Dm: { B: -1 },
+  Bb: { B: -1, E: -1 },
+  Gm: { B: -1, E: -1 },
+  Eb: { B: -1, E: -1, A: -1 },
+  Cm: { B: -1, E: -1, A: -1 },
+  Ab: { B: -1, E: -1, A: -1, D: -1 },
+  Fm: { B: -1, E: -1, A: -1, D: -1 },
+  Db: { B: -1, E: -1, A: -1, D: -1, G: -1 },
+  Bbm: { B: -1, E: -1, A: -1, D: -1, G: -1 },
+  Gb: { B: -1, E: -1, A: -1, D: -1, G: -1, C: -1 },
+  Ebm: { B: -1, E: -1, A: -1, D: -1, G: -1, C: -1 }
+};
 
 /**
  * Format a note label based on naming system.
@@ -127,23 +155,21 @@ export const pickNextNote = (
  * Returns { isCorrect, playedMidi }.
  */
 export const evaluateAnswer = (input, currentNote) => {
+  let isCorrect = false;
+  let playedMidi = currentNote.midi;
 
-    let isCorrect = false;
-    let playedMidi = currentNote.midi;
+  if (input.letter !== undefined) {
+    const targetPc = currentNote.midi % 12;
+    const inputPc =
+      (LETTER_TO_SEMITONE[input.letter] +
+        (input.accidental === '#' ? 1 : input.accidental === 'b' ? -1 : 0) +
+        12) %
+      12;
+    isCorrect = targetPc === inputPc;
+    playedMidi = (currentNote.octave + 1) * 12 + inputPc;
+  }
 
-    if (input.letter !== undefined) {
-        const targetPc = currentNote.midi % 12;
-        const inputPc =
-        (LETTER_TO_SEMITONE[input.letter] +
-            (input.accidental === '#' ? 1 : input.accidental === 'b' ? -1 : 0) +
-            12) %
-        12;
-        isCorrect = targetPc === inputPc;
-        playedMidi = (currentNote.octave + 1) * 12 + inputPc;
-    }
-
-    return { isCorrect, playedMidi };
-
+  return { isCorrect, playedMidi };
 };
 
 /**
@@ -154,29 +180,53 @@ export const computeAccuracy = (stats) =>
     ? 100
     : Math.round((stats.correct / stats.attempts) * 100);
 
-/**
- * Expand song events with note metadata and cumulative beat spans.
-*/
-
-const beatsToVexDuration = (beats, isRest = false) => {
+const beatsToVfDuration = (beats, isRest = false) => {
   const suffix = isRest ? 'r' : '';
-  if (beats >= 4) return `w${suffix}`;
-  if (beats >= 2) return `h${suffix}`;
-  if (beats >= 1) return `q${suffix}`;
-  return `8${suffix}`;
+  if (beats <= 0.25) return `16${suffix}`;
+  if (beats <= 0.5) return `8${suffix}`;
+  if (beats <= 1) return `q${suffix}`;
+  if (beats <= 2) return `h${suffix}`;
+  return `w${suffix}`;
 };
 
+const parseNoteString = (noteStr) => {
+  const match = String(noteStr || '').trim().match(/^([A-Ga-g])([#b]?)(-?\d+)$/);
+  if (!match) return null;
+  return {
+    letter: match[1].toUpperCase(),
+    accidental: match[2] || '',
+    octave: Number(match[3])
+  };
+};
+
+/**
+ * Expand song events with note metadata and cumulative beat spans.
+ */
 export const buildSongTimeline = (song) => {
   if (!song?.events?.length) return { items: [], totalBeats: 0 };
 
+  const keySigMap = KEY_SIGNATURE_ACCIDENTALS[song.keySignature || 'C'] || {};
   let cursor = 0;
+
   const items = song.events.map((ev, index) => {
-    const isRest = ev.type === 'rest' || ev.rest === true;
-    const noteObj =
+    const isRest = ev.type === 'rest' || ev.rest === true || ev.isRest === true;
+    const parsed = parseNoteString(ev.note);
+    const fallbackObj =
       ALL_NATURAL_NOTES.find((n) => n.id === ev.note) || ALL_NATURAL_NOTES[14];
+
+    const letter = parsed?.letter || fallbackObj.letter;
+    const octave = parsed?.octave ?? fallbackObj.octave;
+    const naturalMatch =
+      ALL_NATURAL_NOTES.find((n) => n.id === `${letter}${octave}`) || fallbackObj;
+
+    const explicitAcc = ev.accidental ?? parsed?.accidental ?? '';
+    const keyOffset = keySigMap[letter] || 0;
+    const accOffset =
+      explicitAcc === '#' ? 1 : explicitAcc === 'b' ? -1 : explicitAcc === 'n' ? 0 : keyOffset;
+
     const startBeat = cursor;
     const beats = Number(ev.beats) || 1;
-    const endBeat = startBeat + beats;
+    const endBeat = cursor + beats;
     cursor = endBeat;
 
     return {
@@ -186,12 +236,12 @@ export const buildSongTimeline = (song) => {
       beats,
       startBeat,
       endBeat,
-      vfDuration: beatsToVexDuration(beats, isRest),
-      letter: noteObj.letter,
-      accidental: ev.accidental ?? noteObj.accidental ?? '',
-      octave: noteObj.octave,
-      diatonicIndex: noteObj.diatonicIndex,
-      midi: noteObj.midi
+      vfDuration: ev.vfDuration || beatsToVfDuration(beats, isRest),
+      letter,
+      accidental: explicitAcc,
+      octave,
+      diatonicIndex: naturalMatch.diatonicIndex,
+      midi: naturalMatch.midi + accOffset
     };
   });
 
